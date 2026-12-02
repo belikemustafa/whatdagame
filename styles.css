@@ -720,7 +720,8 @@ input {
 .wl-board {
   display: grid;
   gap: 7px;
-  width: min(332px, 100%);
+  width: 100%;
+  max-width: 332px;
   margin: 4px auto;
 }
 
@@ -737,7 +738,7 @@ input {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.65rem;
+  font-size: clamp(1.15rem, 5.2vw, 1.7rem);
   font-weight: 800;
   background: var(--surface);
   user-select: none;
@@ -770,63 +771,80 @@ input {
 .wl-keyboard {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: min(500px, 100%);
-  margin: 4px auto 0;
+  gap: 7px;
+  width: min(540px, 100%);
+  margin: 10px auto 0;
+  padding: 0 2px;
 }
 
-.wl-kb-row {
+.wl-kb-row,
+.kb-row {
   display: flex;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
+  width: 100%;
 }
 
-.wl-key {
+.wl-key,
+.kb-key {
   flex: 1;
-  height: 48px;
-  border: 1px solid var(--border);
+  min-width: 0;
+  height: 56px;
+  padding: 0 2px;
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
-  background: var(--surface);
-  font-weight: 700;
-  font-size: 0.88rem;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 1.02rem;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   user-select: none;
-  transition: background 0.12s, transform 0.08s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s, transform 0.08s, border-color 0.12s;
 }
 
-.wl-key:hover {
-  background: var(--surface-subtle);
+.wl-key:hover,
+.kb-key:hover {
+  filter: brightness(1.08);
+  border-color: var(--ink-muted);
 }
 
-.wl-key:active {
-  transform: scale(0.95);
+.wl-key:active,
+.kb-key:active {
+  transform: scale(0.94);
 }
 
-.wl-key.key-wide {
+.wl-key.key-wide,
+.kb-key.key-wide {
   flex: 1.55;
   font-size: 0.78rem;
+  letter-spacing: 0.02em;
 }
 
-.wl-key.key-correct {
+.wl-key.key-correct,
+.kb-key.key-correct {
   background: var(--tile-correct);
   border-color: var(--tile-correct);
   color: #ffffff;
 }
 
-.wl-key.key-present {
+.wl-key.key-present,
+.kb-key.key-present {
   background: var(--tile-present);
   border-color: var(--tile-present);
-  color: #ffffff;
+  color: #18181b;
 }
 
-.wl-key.key-absent {
+.wl-key.key-absent,
+.kb-key.key-absent {
   background: var(--tile-absent);
   border-color: var(--tile-absent);
   color: #ffffff;
-  opacity: 0.72;
+  opacity: 0.65;
 }
 
 /* ---------- 2. Songless ---------- */
@@ -3734,3 +3752,308 @@ button,
 .fl-recap-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .fl-recap-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; background: var(--surface-subtle); }
 .fl-mini-svg { width: 42px; height: 28px; border-radius: 5px; border: 1px solid var(--border); flex-shrink: 0; }
+
+/* ==========================================================================
+   Audit Fixes, Cross-Theme Contrast & Phone-First Polish
+   ========================================================================== */
+
+html,
+body {
+  overflow-x: clip;
+}
+
+.hub-view,
+.stage-view,
+.game-wordless {
+  width: 100%;
+  min-width: 0;
+}
+
+.wdg-header-brand {
+  white-space: nowrap;
+}
+
+.wdg-side-right {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Spelling Bee Honeycomb interactive hexes */
+.hex-btn {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hex-btn polygon {
+  transition: transform 0.1s ease, filter 0.15s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hex-btn:hover polygon {
+  filter: brightness(0.93);
+}
+
+.hex-btn:active polygon {
+  transform: scale(0.92);
+}
+
+/* Songless & Flagless search + dropdown polish */
+.sl-search-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.sl-search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.sl-slot-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sl-dropdown {
+  max-height: 240px;
+  overflow-y: auto;
+  z-index: 42;
+}
+
+.fl-reveal {
+  margin-top: 14px;
+}
+
+.fl-reveal-title {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* Clueless high-contrast dark track in ALL themes (including Light & Solarized Light) */
+.cl-vivid-row {
+  background: #272a33;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='light'] .cl-vivid-row,
+[data-theme='solarized-light'] .cl-vivid-row,
+[data-theme='colorblind-light'] .cl-vivid-row {
+  background: #474d5a;
+}
+
+.cl-vivid-word {
+  font-weight: 800;
+}
+
+.cl-vivid-rank {
+  font-weight: 800;
+}
+
+/* Shake animation for invalid Wordless/Mathless/Spelling Bee inputs */
+@keyframes row-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.shake {
+  animation: row-shake 0.34s ease;
+}
+
+/* Phone-friendly polish (<= 640px & <= 420px) */
+@media (max-width: 640px) {
+  .header-inner {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  /* Keep top bar super clean on phones — Archive, Live & Stats live in the bottom dock */
+  #btn-sync,
+  #btn-archive,
+  #btn-stats {
+    display: none !important;
+  }
+  .app-main {
+    padding: 14px 12px 92px;
+  }
+  .wdg-game-top {
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+  .wdg-game-top > div:last-child {
+    width: 48px !important;
+  }
+  .wdg-stage-title {
+    font-size: 1.75rem;
+  }
+  input[type='text'],
+  input[type='password'],
+  .cl-search-box input,
+  .gl-v2-input-wrap input {
+    font-size: 16px !important;
+  }
+
+  /* Crisp, large thumb-friendly on-screen keyboard */
+  .wl-keyboard {
+    gap: 6px;
+    padding: 0;
+  }
+  .wl-kb-row,
+  .kb-row {
+    gap: 4px;
+  }
+  .wl-key,
+  .kb-key {
+    height: 50px;
+    font-size: 0.96rem;
+    border-radius: 7px;
+  }
+  .wl-key.key-wide,
+  .kb-key.key-wide {
+    flex: 1.48;
+    font-size: 0.7rem;
+  }
+
+  /* Wordless 3-7L stepper strip on phone */
+  .wl-bar-strip {
+    gap: 8px;
+    margin: 12px auto;
+  }
+  .wl-strip-btn {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+  .wl-step-btn,
+  .wl-step-val {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Spelling Bee tiles & buttons on phone */
+  .sb-letter-tile {
+    width: 32px;
+    height: 36px;
+    font-size: 1rem;
+  }
+  .sb-big-speaker {
+    width: 68px;
+    height: 68px;
+    font-size: 1.7rem;
+  }
+  .sb-white-btn {
+    padding: 11px 10px;
+    font-size: 0.84rem;
+  }
+
+  /* Songless & Flagless search bar on phone */
+  .sl-tabs-bar {
+    gap: 3px;
+    padding: 3px;
+  }
+  .sl-tab {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+  .sl-bottom-search {
+    gap: 8px;
+  }
+  .sl-skip-btn {
+    padding: 0 14px;
+    font-size: 0.82rem;
+  }
+  .sl-search-row {
+    flex-wrap: wrap;
+  }
+  .sl-search-row .sl-search-wrap {
+    flex: 1 1 100%;
+  }
+  .sl-search-row > button {
+    flex: 1;
+    min-height: 42px;
+  }
+
+  /* More/less compact phone cards */
+  .ml-photo-card,
+  .ml-photo-content {
+    min-height: 192px;
+  }
+  .ml-photo-pill {
+    font-size: 1.05rem;
+    padding: 7px 16px;
+  }
+  .ml-photo-val {
+    font-size: 1.65rem;
+  }
+
+  /* Guessless phone layout */
+  .gl-icon-step {
+    width: 40px;
+    height: 34px;
+  }
+  .gl-v2-card {
+    padding: 18px 16px 20px;
+  }
+  .gl-v2-prompt {
+    font-size: 1.28rem;
+    margin-bottom: 22px;
+  }
+  .gl-calc-key {
+    padding: 12px 0;
+  }
+
+  /* Linkless & Mathless on phone */
+  .lk-grid {
+    gap: 6px;
+  }
+  .lk-tile {
+    min-height: 58px;
+    aspect-ratio: auto;
+    padding: 6px 4px;
+    line-height: 1.15;
+    word-break: break-word;
+    font-size: 0.74rem;
+  }
+  .ml-eq-row {
+    gap: 4px;
+  }
+  .ml-eq-tile {
+    font-size: 0.98rem !important;
+    border-radius: 6px;
+  }
+
+  /* Archive stats stay 3-up compact on phone */
+  .arc-stats {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px;
+  }
+  .arc-stat {
+    padding: 10px 6px;
+  }
+  .arc-stat-val {
+    font-size: 1.15rem;
+  }
+
+  /* Modal breathes nicely on phone */
+  .modal-dialog {
+    width: calc(100vw - 24px);
+    max-height: 86vh;
+    overflow-y: auto;
+    padding: 16px;
+  }
+}
+
+@media (max-width: 370px) {
+  .wl-key,
+  .kb-key {
+    height: 46px;
+    font-size: 0.88rem;
+  }
+  .wl-key.key-wide,
+  .kb-key.key-wide {
+    font-size: 0.64rem;
+  }
+}
