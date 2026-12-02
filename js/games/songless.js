@@ -154,12 +154,14 @@
       if (!root) return;
       const fill = root.querySelector('#sl-fill');
       const btn = root.querySelector('#sl-play');
+      const viz = root.querySelector('#sl-viz');
       const unlocked = getUnlockedDuration();
       if (fill) fill.style.width = `${Math.min(100, (ratio * unlocked / MAX_DUR) * 100)}%`;
       if (btn) {
         btn.classList.toggle('playing', isPlaying);
         btn.innerHTML = isPlaying ? '■' : '▶';
       }
+      if (viz) viz.classList.toggle('active', isPlaying);
     }
 
     function togglePlay() {
@@ -245,6 +247,7 @@
       }).join('');
 
       const segMarks = DURS.slice(0, -1).map((d) => `<div class="sl-seg-mark" style="left:${(d / MAX_DUR) * 100}%"></div>`).join('');
+      const bars = '<span></span>'.repeat(6);
 
       root.innerHTML = `
         <div class="game-shell game-songless-v2">
@@ -283,7 +286,11 @@
             </div>
 
             <div class="sl-play-center">
-              <button type="button" class="sl-big-play" id="sl-play" aria-label="Play snippet">▶</button>
+              <div class="sl-viz" id="sl-viz">
+                <div class="sl-viz-side">${bars}</div>
+                <button type="button" class="sl-big-play" id="sl-play" aria-label="Play snippet">▶</button>
+                <div class="sl-viz-side">${bars}</div>
+              </div>
               <div class="sl-source-meta">
                 <span id="sl-src-badge" class="muted-text" style="font-size:0.75rem">${audioSource === 'apple' ? ' Apple Music API' : '♫ Synth Preview'}</span>
                 <button type="button" class="btn-ghost btn-sm" id="sl-shuf" style="padding:2px 8px;font-size:0.75rem">Shuffle</button>

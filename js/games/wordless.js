@@ -175,9 +175,9 @@
       render();
       if (finished) {
         setTimeout(() => {
-          if (won && global.LessFX) { global.LessFX.play('win'); global.LessFX.confetti(); }
+          const praises = ['GENIUS!', 'MAGNIFICENT!', 'IMPRESSIVE!', 'SPLENDID!', 'GREAT!', 'PHEW!'];
+          if (won && global.LessFX) { global.LessFX.play('win'); global.LessFX.confetti(); global.LessFX.burst(praises[guesses.length - 1]); }
           else if (global.LessFX) global.LessFX.play('bad');
-          const praises = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'];
           if (ctx.showToast) ctx.showToast(won ? praises[guesses.length - 1] : `Word was ${target}`);
         }, 420);
       } else if (global.LessFX) {
@@ -228,7 +228,8 @@
         boardHtml += `<div class="wl-row" style="grid-template-columns:repeat(${wordLen}, minmax(0,1fr))" data-wrow="${r}">`;
         for (let c = 0; c < wordLen; c++) {
           const ch = word[c] || '';
-          const st = ev ? `tile-${ev[c]}` : ch ? 'tile-filled' : '';
+          const isCur = active && c === current.length;
+          const st = ev ? `tile-${ev[c]}` : ch ? 'tile-filled' : isCur ? 'tile-cursor' : '';
           const flp = r === flipRow ? 'tile-flip' : '';
           boardHtml += `<div class="wl-tile ${st} ${flp}" style="${r === flipRow ? `animation-delay:${c * 75}ms` : ''}">${ch}</div>`;
         }

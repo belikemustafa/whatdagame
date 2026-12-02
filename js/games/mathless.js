@@ -106,7 +106,7 @@
       render();
       if (finished) {
         setTimeout(() => {
-          if (won && global.LessFX) { global.LessFX.play('win'); global.LessFX.confetti(); }
+          if (won && global.LessFX) { global.LessFX.play('win'); global.LessFX.confetti(); global.LessFX.burst('SOLVED!'); }
           else if (global.LessFX) global.LessFX.play('bad');
           if (ctx.showToast) ctx.showToast(won ? `Solved in ${guesses.length}/6!` : `Equation was ${target}`);
         }, 420);
@@ -151,7 +151,8 @@
         rowsHtml += `<div class="ml-eq-row" data-mrow="${r}">`;
         for (let c = 0; c < LEN; c++) {
           const ch = str[c] || '';
-          const st = ev ? `tile-${ev[c]}` : ch ? 'tile-filled' : '';
+          const isCur = act && c === current.length;
+          const st = ev ? `tile-${ev[c]}` : ch ? 'tile-filled' : isCur ? 'tile-cursor' : '';
           const flp = r === flipRow ? 'tile-flip' : '';
           rowsHtml += `<div class="wl-tile ml-eq-tile ${st} ${flp}" style="${r === flipRow ? `animation-delay:${c * 65}ms` : ''}">${ch}</div>`;
         }

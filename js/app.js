@@ -286,6 +286,7 @@
     activeView = 'hub';
     activeGameId = null;
     activeDateKey = null;
+    document.body.dataset.game = 'hub';
     updateChrome();
     if (helpBtn) helpBtn.style.display = 'none';
 
@@ -296,6 +297,10 @@
     const liveMeta = global.LessLive ? global.LessLive.getMeta() : { updatedAt: 'Dec 2, 2026' };
     const ringCirc = 2 * Math.PI * 22;
     const ringOffset = ringCirc * (1 - doneCount / total);
+    const nextUnsolved = GAMES.find((g) => {
+      const r = global.LessStore.getDailyRecord(g.storeKey);
+      return !(r && r.completed);
+    }) || GAMES[0];
 
     const cardsHtml = GAMES.map((g, idx) => {
       const rec = global.LessStore.getDailyRecord(g.storeKey);
@@ -320,7 +325,7 @@
     }).join('');
 
     mainEl.innerHTML = `
-      <section class="hub-view">
+      <section class="hub-view stage-enter">
         <header class="hub-hero">
           <div class="hub-ring-row">
             <svg class="progress-ring" viewBox="0 0 56 56" aria-hidden="true">
@@ -336,15 +341,31 @@
           </div>
           <h1 class="wdg-hero-title">.whatdagame</h1>
           <p class="hub-sub muted-text">Nine crisp daily puzzles — Wordless, Songless, Spelling Bee, More/less, Clueless, Guessless, Linkless, Mathless, and Flagless.</p>
+          <div class="wdg-hero-cta-row">
+            <button type="button" class="wdg-next-cta" id="hub-play-next">
+              <span>${doneCount === total ? 'All 9 Solved Today · Replay' : `Play Next: ${nextUnsolved.name}`}</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </header>
         <div class="hub-grid">${cardsHtml}</div>
       </section>
     `;
 
+    const playNextBtn = mainEl.querySelector('#hub-play-next');
+    if (playNextBtn) {
+      playNextBtn.onclick = () => { if (global.LessFX) global.LessFX.play('pop'); navigateTo(nextUnsolved.id); };
+    }
+
     mainEl.querySelectorAll('[data-open]').forEach((card) => {
       const open = () => { if (global.LessFX) global.LessFX.play('pop'); navigateTo(card.dataset.open); };
       card.onclick = open;
       card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${((e.clientX - r.left) / r.width) * 100}%`);
+        card.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
+      });
     });
   }
 
@@ -353,6 +374,7 @@
     activeView = 'archive';
     activeGameId = null;
     activeDateKey = null;
+    document.body.dataset.game = 'archive';
     updateChrome();
     if (helpBtn) helpBtn.style.display = 'none';
     try { history.replaceState(null, '', '#archive'); } catch (_) {}
@@ -389,7 +411,7 @@
     const canGoNext = archiveMonth < nowMonth;
 
     mainEl.innerHTML = `
-      <section class="stage-view">
+      <section class="stage-view stage-enter">
         <div class="wdg-game-top">
           <button type="button" class="btn-ghost btn-sm" id="arc-back">← All Games</button>
           <h1 class="wdg-stage-title">Archive</h1>
@@ -439,13 +461,14 @@
     activeView = 'game';
     activeGameId = def.id;
     activeDateKey = dateKey || global.LessStore.getTodayKey();
+    document.body.dataset.game = def.id;
     const isPastDate = activeDateKey !== global.LessStore.getTodayKey();
     updateChrome();
     if (helpBtn) helpBtn.style.display = 'inline-flex';
     try { history.replaceState(null, '', '#' + def.id); } catch (_) {}
 
     mainEl.innerHTML = `
-      <section class="stage-view">
+      <section class="stage-view stage-enter">
         <div class="wdg-game-top">
           <button type="button" class="btn-ghost btn-sm" id="stage-back">${isPastDate ? '← Archive' : '← Games'}</button>
           <div style="text-align:center">
