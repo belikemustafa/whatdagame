@@ -280,7 +280,7 @@
             </div>
           ` : ''}
 
-          <div class="wl-board" style="max-width:${boardMax}px">${boardHtml}</div>
+          <div class="wl-board" data-wlen="${wordLen}" style="max-width:${boardMax}px">${boardHtml}</div>
 
           <div class="wl-bar-strip">
             <button type="button" class="wl-strip-btn" id="wl-custom-btn">Custom</button>
