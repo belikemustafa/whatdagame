@@ -3,36 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lessgames — Six Daily Word, Music &amp; Estimation Games</title>
-  <meta name="description" content="Play Wordless, Songless, Spelling Bee, More/less, Clueless, and Guessless in one clean daily puzzle collection." />
+  <title>.whatdagame — Nine Daily Word, Music, Logic &amp; Trivia Games</title>
+  <meta name="description" content="Play Wordless, Songless (Apple Music previews), Spelling Bee, More/less, Clueless, Guessless, Linkless, Mathless, and Flagless on .whatdagame." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="site-header">
-    <div class="header-inner">
-      <a href="#" class="brand" id="brand-home" aria-label="Lessgames Home">
-        <span class="brand-mark">L</span>
-        <span>Lessgames</span>
-      </a>
-
-      <nav class="top-game-nav" id="top-game-nav" aria-label="Games navigation"></nav>
-
-      <div class="header-actions">
-        <button type="button" class="daily-pill mono-num" id="btn-sync" title="Refresh live trivia data">↻ Live</button>
-        <button type="button" class="daily-pill mono-num" id="btn-archive" title="Play past daily puzzles">Archive</button>
-        <span class="daily-pill mono-num" id="daily-progress-pill">0/6 today</span>
-        <button type="button" class="icon-btn" id="btn-sfx" title="Toggle sound effects" aria-label="Toggle sound">🔊</button>
-        <button type="button" class="icon-btn" id="btn-help" title="How to play" aria-label="How to play" style="display:none">?</button>
-        <button type="button" class="icon-btn" id="btn-stats" title="Stats &amp; Daily Progress" aria-label="Stats">≡</button>
-        <button type="button" class="icon-btn" id="btn-theme" title="Toggle theme" aria-label="Toggle theme">☾</button>
+  <div class="wdg-shell">
+    <!-- Left Collapsible Sidebar (matching screenshot layout) -->
+    <aside class="wdg-sidebar" id="wdg-sidebar" aria-label="Games sidebar">
+      <div class="wdg-side-top">
+        <a href="#" class="wdg-wordmark" id="side-brand-home">.whatdagame</a>
+        <button type="button" class="wdg-side-close" id="btn-side-close" aria-label="Close sidebar">✕</button>
       </div>
-    </div>
-  </header>
+      <nav class="wdg-side-nav" id="side-game-nav"></nav>
+      <div class="wdg-side-foot" id="side-activity"></div>
+    </aside>
+    <div class="wdg-side-scrim" id="wdg-side-scrim"></div>
 
-  <main class="app-main" id="app-main"></main>
+    <div class="wdg-content">
+      <header class="site-header wdg-header">
+        <div class="header-inner">
+          <div class="wdg-header-left">
+            <button type="button" class="icon-btn" id="btn-side-open" title="Menu" aria-label="Open menu">☰</button>
+            <a href="#" class="wdg-wordmark wdg-header-brand" id="brand-home">.whatdagame</a>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" class="daily-pill mono-num" id="btn-sync" title="Refresh live trivia data">↻ Live</button>
+            <button type="button" class="icon-btn" id="btn-help" title="How to play" aria-label="How to play" style="display:none">?</button>
+            <button type="button" class="icon-btn" id="btn-archive" title="Archive Calendar" aria-label="Archive">📅</button>
+            <button type="button" class="icon-btn" id="btn-theme" title="Appearance · Antigravity Themes" aria-label="Themes">◐</button>
+            <button type="button" class="icon-btn" id="btn-sfx" title="Toggle sound effects" aria-label="Toggle sound">🔊</button>
+            <button type="button" class="icon-btn" id="btn-stats" title="Stats &amp; Daily Progress" aria-label="Stats">≡</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-main" id="app-main"></main>
+    </div>
+  </div>
 
   <nav class="mobile-dock" id="mobile-dock" aria-label="Mobile quick navigation">
     <button type="button" class="dock-btn" data-dock="hub"><span>⊞</span><em>Games</em></button>
@@ -42,7 +54,7 @@
   </nav>
 
   <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-dialog">
+    <div class="modal-dialog wdg-modal">
       <div class="modal-head">
         <h2 id="modal-title">Info</h2>
         <button type="button" class="icon-btn" id="modal-close" aria-label="Close modal">✕</button>
@@ -53,27 +65,34 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Core Store, FX, Live Sync & Audio -->
+  <!-- Core Store, FX, Live Sync, Apple Music & Synth Audio -->
   <script src="js/store.js"></script>
   <script src="js/fx.js"></script>
   <script src="js/live-sync.js"></script>
   <script src="js/audio-engine.js"></script>
+  <script src="js/apple-music.js"></script>
 
-  <!-- Game Data -->
+  <!-- Game Data (9 Games) -->
   <script src="js/data/wordless-data.js"></script>
   <script src="js/data/songless-data.js"></script>
   <script src="js/data/spelling-bee-data.js"></script>
   <script src="js/data/more-less-data.js"></script>
   <script src="js/data/clueless-data.js"></script>
   <script src="js/data/guessless-data.js"></script>
+  <script src="js/data/linkless-data.js"></script>
+  <script src="js/data/mathless-data.js"></script>
+  <script src="js/data/flagless-data.js"></script>
 
-  <!-- Game Controllers -->
+  <!-- Game Controllers (9 Games) -->
   <script src="js/games/wordless.js"></script>
   <script src="js/games/songless.js"></script>
   <script src="js/games/spelling-bee.js"></script>
   <script src="js/games/more-less.js"></script>
   <script src="js/games/clueless.js"></script>
   <script src="js/games/guessless.js"></script>
+  <script src="js/games/linkless.js"></script>
+  <script src="js/games/mathless.js"></script>
+  <script src="js/games/flagless.js"></script>
 
   <!-- App Shell -->
   <script src="js/app.js"></script>

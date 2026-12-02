@@ -1,55 +1,12 @@
 /**
- * Wordless — Daily & Unlimited 5-letter word puzzle with Hard Mode and Custom Challenges.
+ * Wordless — 3 to 7 letter word puzzle matching the crisp .whatdagame aesthetic:
+ * Centered tile grid + Custom | [- len +] | Results control strip + QWERTY keyboard.
  */
 (function (global) {
-  const MAX_GUESSES = 6;
-  const WORD_LEN = 5;
-  const KEY_ROWS = [
-    ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
-    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-    ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BACK']
-  ];
-
-  function evaluateGuess(guess, target) {
-    const result = Array(WORD_LEN).fill('absent');
-    const targetCounts = {};
-    for (let i = 0; i < WORD_LEN; i++) {
-      if (guess[i] === target[i]) {
-        result[i] = 'correct';
-      } else {
-        targetCounts[target[i]] = (targetCounts[target[i]] || 0) + 1;
-      }
-    }
-    for (let i = 0; i < WORD_LEN; i++) {
-      if (result[i] === 'correct') continue;
-      if (targetCounts[guess[i]] > 0) {
-        result[i] = 'present';
-        targetCounts[guess[i]]--;
-      }
-    }
-    return result;
-  }
-
-  function validateHardMode(guess, prevGuesses, target) {
-    for (const prev of prevGuesses) {
-      const evals = evaluateGuess(prev, target);
-      for (let i = 0; i < WORD_LEN; i++) {
-        if (evals[i] === 'correct' && guess[i] !== prev[i]) {
-          return `Letter ${i + 1} must be ${prev[i]}`;
-        }
-      }
-      for (let i = 0; i < WORD_LEN; i++) {
-        if (evals[i] === 'present' && !guess.includes(prev[i])) {
-          return `Guess must contain ${prev[i]}`;
-        }
-      }
-    }
-    return null;
-  }
-
-  function createWordlessController() {
+  function createWordlessGame() {
     let root = null;
-    let ctx = null;
+    let ctx = {};
+    let wordLen = 5;
     let mode = 'daily'; // 'daily' | 'unlimited' | 'custom'
     let hardMode = false;
     let target = '';
@@ -57,129 +14,125 @@
     let current = '';
     let finished = false;
     let won = false;
-    let keydownHandler = null;
-    let revealRowIndex = -1;
+    let flipRow = -1;
+    let showCustom = false;
+    let keyHandler = null;
+
+    const MAX_TRIES = 6;
+    const ROWS = [
+      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
+      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
+      ['ENTER', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '⌫']
+    ];
 
     function activeDateKey() {
-      return (ctx && ctx.dateKey) || global.LessStore.getTodayKey();
+      return ctx.dateKey || global.LessStore.getTodayKey();
     }
 
-    function pickDailyTarget() {
-      const idx = global.LessStore.getDayIndex(activeDateKey()) % global.WORDLESS_DATA.answers.length;
-      return global.WORDLESS_DATA.answers[idx];
+    function getPool(len) {
+      const byLen = global.WORDLESS_DATA.byLength;
+      if (byLen && byLen[len]) return byLen[len];
+      return { answers: global.WORDLESS_DATA.answers, validWords: global.WORDLESS_DATA.validWords };
     }
 
-    function pickRandomTarget() {
-      const list = global.WORDLESS_DATA.answers;
-      return list[Math.floor(Math.random() * list.length)];
+    function evaluateGuess(guess, ans) {
+      const n = ans.length;
+      const res = Array(n).fill('absent');
+      const counts = {};
+      for (let i = 0; i < n; i++) {
+        if (guess[i] === ans[i]) res[i] = 'correct';
+        else counts[ans[i]] = (counts[ans[i]] || 0) + 1;
+      }
+      for (let i = 0; i < n; i++) {
+        if (res[i] !== 'correct' && counts[guess[i]] > 0) {
+          res[i] = 'present';
+          counts[guess[i]]--;
+        }
+      }
+      return res;
     }
 
-    function loadDaily() {
+    function loadDaily(len = wordLen) {
+      wordLen = Math.max(3, Math.min(7, len));
       mode = 'daily';
-      target = pickDailyTarget();
+      showCustom = false;
+      const pool = getPool(wordLen);
+      const seed = global.LessStore.getDayIndex(activeDateKey()) + (wordLen - 5) * 97;
+      target = pool.answers[((seed % pool.answers.length) + pool.answers.length) % pool.answers.length];
       const rec = global.LessStore.getDailyRecord('wordless', activeDateKey());
-      if (rec && rec.target === target) {
-        guesses = rec.guesses ? [...rec.guesses] : [];
-        finished = !!rec.completed;
-        won = !!rec.won;
-        hardMode = !!rec.hardMode;
+      const saved = wordLen === 5 ? rec : rec && rec.byLen && rec.byLen[wordLen];
+      if (saved && saved.target === target) {
+        guesses = [...(saved.guesses || [])];
+        finished = !!saved.completed;
+        won = !!saved.won;
+        hardMode = !!saved.hardMode;
       } else {
         guesses = [];
         finished = false;
         won = false;
       }
       current = '';
-      revealRowIndex = -1;
+      flipRow = -1;
       render();
     }
 
-    function startUnlimited() {
+    function startUnlimited(len = wordLen) {
+      wordLen = Math.max(3, Math.min(7, len));
       mode = 'unlimited';
-      target = pickRandomTarget();
+      showCustom = false;
+      const pool = getPool(wordLen);
+      target = pool.answers[Math.floor(Math.random() * pool.answers.length)];
       guesses = [];
       current = '';
       finished = false;
       won = false;
-      revealRowIndex = -1;
+      flipRow = -1;
       render();
     }
 
-    function startCustom(word) {
-      mode = 'custom';
-      target = word.toUpperCase();
-      guesses = [];
-      current = '';
-      finished = false;
-      won = false;
-      revealRowIndex = -1;
-      render();
-      ctx.showToast('Custom challenge ready — guess the 5-letter word!');
+    function shakeRow() {
+      if (global.LessFX) global.LessFX.play('bad');
+      const el = root && root.querySelector(`[data-wrow="${guesses.length}"]`);
+      if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
     }
 
-    function getKeyStates() {
-      const priority = { absent: 1, present: 2, correct: 3 };
-      const map = {};
-      for (const g of guesses) {
-        const evals = evaluateGuess(g, target);
-        for (let i = 0; i < WORD_LEN; i++) {
-          const ch = g[i];
-          const st = evals[i];
-          if (!map[ch] || priority[st] > priority[map[ch]]) {
-            map[ch] = st;
+    function submit() {
+      if (finished) return;
+      if (current.length < wordLen) {
+        if (ctx.showToast) ctx.showToast(`Need ${wordLen} letters`);
+        shakeRow();
+        return;
+      }
+      const pool = getPool(wordLen);
+      if (wordLen === 5 && !pool.validWords.has(current) && current !== target) {
+        if (ctx.showToast) ctx.showToast('Not in word list');
+        shakeRow();
+        return;
+      }
+      if (hardMode && guesses.length) {
+        for (const prev of guesses) {
+          const ev = evaluateGuess(prev, target);
+          for (let i = 0; i < wordLen; i++) {
+            if (ev[i] === 'correct' && current[i] !== prev[i]) {
+              if (ctx.showToast) ctx.showToast(`Position ${i + 1} must be ${prev[i]}`);
+              shakeRow();
+              return;
+            }
+            if (ev[i] === 'present' && !current.includes(prev[i])) {
+              if (ctx.showToast) ctx.showToast(`Must include ${prev[i]}`);
+              shakeRow();
+              return;
+            }
           }
         }
       }
-      return map;
-    }
 
-    function persistDaily() {
-      if (mode !== 'daily') return;
-      global.LessStore.saveDailyRecord('wordless', {
-        target,
-        guesses,
-        completed: finished,
-        won,
-        hardMode,
-        summary: won ? `${guesses.length}/6` : 'X/6'
-      }, activeDateKey());
-      if (ctx.onStatusChange) ctx.onStatusChange();
-    }
-
-    function shakeActiveRow() {
-      const row = root && root.querySelector(`.wl-row[data-row="${guesses.length}"]`);
-      if (!row) return;
-      row.classList.remove('anim-shake');
-      void row.offsetWidth;
-      row.classList.add('anim-shake');
-    }
-
-    function submitGuess() {
-      if (finished) return;
-      if (current.length < WORD_LEN) {
-        ctx.showToast('Not enough letters');
-        shakeActiveRow();
-        return;
-      }
-      if (!global.WORDLESS_DATA.validWords.has(current) && current !== target) {
-        ctx.showToast('Not in word list');
-        shakeActiveRow();
-        return;
-      }
-      if (hardMode && guesses.length > 0) {
-        const err = validateHardMode(current, guesses, target);
-        if (err) {
-          ctx.showToast(err);
-          shakeActiveRow();
-          return;
-        }
-      }
-
-      revealRowIndex = guesses.length;
+      flipRow = guesses.length;
       guesses.push(current);
       const isWin = current === target;
       current = '';
 
-      if (isWin || guesses.length >= MAX_GUESSES) {
+      if (isWin || guesses.length >= MAX_TRIES) {
         finished = true;
         won = isWin;
         global.LessStore.updateStats('wordless', (s) => {
@@ -188,221 +141,220 @@
             s.won = (s.won || 0) + 1;
             s.streak = (s.streak || 0) + 1;
             s.bestStreak = Math.max(s.bestStreak || 0, s.streak);
-            s.dist = s.dist || [0, 0, 0, 0, 0, 0];
-            s.dist[guesses.length - 1]++;
           } else {
             s.streak = 0;
           }
         });
       }
 
-      persistDaily();
-      render();
+      if (mode === 'daily') {
+        const existing = global.LessStore.getDailyRecord('wordless', activeDateKey()) || {};
+        if (wordLen === 5) {
+          global.LessStore.saveDailyRecord('wordless', {
+            ...existing,
+            target,
+            guesses,
+            completed: finished,
+            won,
+            hardMode,
+            summary: won ? `${guesses.length}/6` : finished ? 'X/6' : ''
+          }, activeDateKey());
+        } else {
+          const byLen = existing.byLen || {};
+          byLen[wordLen] = { target, guesses, completed: finished, won, hardMode };
+          global.LessStore.saveDailyRecord('wordless', {
+            ...existing,
+            byLen,
+            completed: existing.completed || finished,
+            summary: existing.summary || (won ? `${wordLen}L ${guesses.length}/6` : '')
+          }, activeDateKey());
+        }
+        if (ctx.onStatusChange) ctx.onStatusChange();
+      }
 
+      render();
       if (finished) {
         setTimeout(() => {
-          if (won) {
-            if (global.LessFX) { global.LessFX.play('win'); global.LessFX.confetti(); }
-            const praise = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'];
-            ctx.showToast(praise[guesses.length - 1] || 'Solved!');
-          } else {
-            if (global.LessFX) global.LessFX.play('bad');
-            ctx.showToast(`The word was ${target}`);
-          }
+          if (won && global.LessFX) { global.LessFX.play('win'); global.LessFX.confetti(); }
+          else if (global.LessFX) global.LessFX.play('bad');
+          const praises = ['Genius!', 'Magnificent!', 'Impressive!', 'Splendid!', 'Great!', 'Phew!'];
+          if (ctx.showToast) ctx.showToast(won ? praises[guesses.length - 1] : `Word was ${target}`);
         }, 420);
       } else if (global.LessFX) {
         global.LessFX.play('pop');
       }
     }
 
-    function handleKey(key) {
+    function handleKey(k) {
       if (finished) return;
-      if (key === 'ENTER') {
-        submitGuess();
-      } else if (key === 'BACK' || key === 'BACKSPACE') {
-        if (current.length > 0) {
-          current = current.slice(0, -1);
-          revealRowIndex = -1;
-          if (global.LessFX) global.LessFX.play('tap');
-          render();
-        }
-      } else if (/^[A-Z]$/.test(key) && current.length < WORD_LEN) {
-        current += key;
-        revealRowIndex = -1;
+      if (k === 'ENTER') submit();
+      else if (k === '⌫' || k === 'BACKSPACE') {
+        if (current.length && global.LessFX) global.LessFX.play('tap');
+        current = current.slice(0, -1);
+        flipRow = -1;
+        render();
+      } else if (/^[A-Z]$/.test(k) && current.length < wordLen) {
         if (global.LessFX) global.LessFX.play('tap');
+        current += k;
+        flipRow = -1;
         render();
       }
     }
 
-    function buildShareText() {
-      const label = mode === 'daily'
-        ? `Wordless · ${global.LessStore.formatDisplayDate(activeDateKey())}`
-        : `Wordless (${mode === 'custom' ? 'Custom' : 'Unlimited'})`;
-      const score = won ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
+    function buildShare() {
       const grid = guesses
-        .map((g) =>
-          evaluateGuess(g, target)
-            .map((s) => (s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬜'))
-            .join('')
-        )
+        .map((w) => evaluateGuess(w, target).map((s) => (s === 'correct' ? '🟩' : s === 'present' ? '🟨' : '⬜')).join(''))
         .join('\n');
-      return `${label} ${score}${hardMode ? '*' : ''}\n${grid}`;
-    }
-
-    function openCustomModal() {
-      const existing = root.querySelector('.wl-custom-panel');
-      if (existing) {
-        existing.remove();
-        return;
-      }
-      const panel = document.createElement('div');
-      panel.className = 'wl-custom-panel surface-card';
-      panel.innerHTML = `
-        <div class="wl-custom-head">
-          <strong>Create a Custom Wordless</strong>
-          <button type="button" class="btn-ghost btn-sm" id="wl-custom-close">Close</button>
-        </div>
-        <p class="muted-text" style="margin:6px 0 12px">Pick any 5-letter word to challenge yourself or hand your screen to a friend.</p>
-        <form id="wl-custom-form" class="inline-form">
-          <input id="wl-custom-input" type="password" maxlength="5" autocomplete="off" placeholder="Enter 5 letters..." class="text-input" />
-          <button type="submit" class="btn-primary">Play Word</button>
-        </form>
-      `;
-      const host = root.querySelector('.wl-custom-slot');
-      host.innerHTML = '';
-      host.appendChild(panel);
-      const input = panel.querySelector('#wl-custom-input');
-      input.focus();
-      panel.querySelector('#wl-custom-close').addEventListener('click', () => panel.remove());
-      panel.querySelector('#wl-custom-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const val = input.value.trim().toUpperCase();
-        if (!/^[A-Z]{5}$/.test(val)) {
-          ctx.showToast('Please enter exactly 5 letters (A–Z)');
-          return;
-        }
-        panel.remove();
-        startCustom(val);
-      });
+      return `.whatdagame Wordless (${wordLen}L) ${won ? guesses.length : 'X'}/6\n${grid}`;
     }
 
     function render() {
       if (!root) return;
-      const keyStates = getKeyStates();
-      const dateStr = global.LessStore.formatDisplayDate(activeDateKey());
+      const prio = { absent: 1, present: 2, correct: 3 };
+      const keyStates = {};
+      for (const g of guesses) {
+        evaluateGuess(g, target).forEach((st, i) => {
+          const ch = g[i];
+          if (!keyStates[ch] || prio[st] > prio[keyStates[ch]]) keyStates[ch] = st;
+        });
+      }
 
       let boardHtml = '';
-      for (let r = 0; r < MAX_GUESSES; r++) {
-        const isPast = r < guesses.length;
-        const isActive = r === guesses.length && !finished;
-        const word = isPast ? guesses[r] : isActive ? current : '';
-        const evals = isPast ? evaluateGuess(word, target) : null;
-        boardHtml += `<div class="wl-row" data-row="${r}">`;
-        for (let c = 0; c < WORD_LEN; c++) {
+      for (let r = 0; r < MAX_TRIES; r++) {
+        const past = r < guesses.length;
+        const active = r === guesses.length && !finished;
+        const word = past ? guesses[r] : active ? current : '';
+        const ev = past ? evaluateGuess(word, target) : null;
+        boardHtml += `<div class="wl-row" style="grid-template-columns:repeat(${wordLen}, minmax(0,1fr))" data-wrow="${r}">`;
+        for (let c = 0; c < wordLen; c++) {
           const ch = word[c] || '';
-          const stateClass = evals ? `tile-${evals[c]}` : ch ? 'tile-filled' : '';
-          const flipClass = r === revealRowIndex ? 'anim-flip' : '';
-          const delayStyle = r === revealRowIndex ? `style="animation-delay:${c * 85}ms"` : '';
-          boardHtml += `<div class="wl-tile ${stateClass} ${flipClass}" ${delayStyle}>${ch}</div>`;
+          const st = ev ? `tile-${ev[c]}` : ch ? 'tile-filled' : '';
+          const flp = r === flipRow ? 'tile-flip' : '';
+          boardHtml += `<div class="wl-tile ${st} ${flp}" style="${r === flipRow ? `animation-delay:${c * 75}ms` : ''}">${ch}</div>`;
         }
         boardHtml += '</div>';
       }
 
-      let kbHtml = '';
-      for (const row of KEY_ROWS) {
-        kbHtml += '<div class="wl-kb-row">';
-        for (const k of row) {
-          const st = keyStates[k] ? `key-${keyStates[k]}` : '';
-          const wide = k === 'ENTER' || k === 'BACK' ? 'key-wide' : '';
-          const label = k === 'BACK' ? '⌫' : k;
-          kbHtml += `<button type="button" class="wl-key ${st} ${wide}" data-key="${k}" aria-label="${k}">${label}</button>`;
-        }
-        kbHtml += '</div>';
-      }
+      const kbHtml = ROWS.map((row) => `
+        <div class="kb-row">
+          ${row.map((k) => {
+            const st = keyStates[k] ? `key-${keyStates[k]}` : '';
+            const wide = k === 'ENTER' || k === '⌫' ? 'key-wide' : '';
+            return `<button type="button" class="kb-key ${st} ${wide}" data-key="${k}">${k}</button>`;
+          }).join('')}
+        </div>
+      `).join('');
 
-      const resultBanner = finished
-        ? `
-          <div class="result-banner ${won ? 'result-win' : 'result-lose'}">
-            <div>
-              <strong>${won ? `Solved in ${guesses.length}/${MAX_GUESSES}!` : `Out of guesses — ${target}`}</strong>
-              <span class="muted-text">${mode === 'daily' ? `Daily · ${dateStr}` : mode === 'custom' ? 'Custom challenge' : 'Unlimited round'}</span>
-            </div>
-            <div class="result-actions">
-              <button type="button" class="btn-secondary btn-sm" id="wl-share-btn">Copy Results</button>
-              <button type="button" class="btn-primary btn-sm" id="wl-next-btn">Play Another</button>
-            </div>
-          </div>
-        `
-        : '';
+      const boardMax = wordLen <= 3 ? 210 : wordLen === 4 ? 276 : wordLen === 5 ? 330 : wordLen === 6 ? 386 : 436;
 
       root.innerHTML = `
         <div class="game-shell game-wordless">
-          <div class="game-toolbar">
+          <div class="game-toolbar" style="justify-content:center;gap:8px">
             <div class="mode-pills">
-              <button type="button" class="pill-btn ${mode === 'daily' ? 'active' : ''}" id="wl-mode-daily">Daily · ${dateStr}</button>
-              <button type="button" class="pill-btn ${mode === 'unlimited' ? 'active' : ''}" id="wl-mode-unlimited">Unlimited</button>
-              <button type="button" class="pill-btn ${mode === 'custom' ? 'active' : ''}" id="wl-mode-custom">Custom</button>
+              <button type="button" class="pill-btn ${mode === 'daily' ? 'active' : ''}" id="wl-daily">Daily · ${global.LessStore.formatDisplayDate(activeDateKey())}</button>
+              <button type="button" class="pill-btn ${mode === 'unlimited' ? 'active' : ''}" id="wl-unlim">Unlimited</button>
             </div>
-            <label class="toggle-chip" title="Revealed hints must be used in subsequent guesses">
-              <input type="checkbox" id="wl-hard-toggle" ${hardMode ? 'checked' : ''} ${guesses.length > 0 && !finished ? 'disabled' : ''} />
-              <span>Hard Mode</span>
+            <label class="wl-hard-pill">
+              <input type="checkbox" id="wl-hard" ${hardMode ? 'checked' : ''} ${guesses.length && !finished ? 'disabled' : ''} /> Hard
             </label>
           </div>
-          <div class="wl-custom-slot"></div>
-          ${resultBanner}
-          <div class="wl-board" role="grid" aria-label="Wordless board">${boardHtml}</div>
-          <div class="wl-keyboard" aria-label="On-screen keyboard">${kbHtml}</div>
+
+          ${showCustom ? `
+            <form class="surface-card wl-custom-box" id="wl-custom-form">
+              <input type="password" id="wl-custom-in" maxlength="7" placeholder="Enter 3–7 letter secret word..." class="text-input" />
+              <button type="submit" class="btn-primary btn-sm">Start</button>
+            </form>
+          ` : ''}
+
+          ${finished ? `
+            <div class="result-banner ${won ? 'result-win' : 'result-lose'}">
+              <div>
+                <strong>${won ? `Solved in ${guesses.length}/6!` : `Word was ${target}`}</strong>
+                <span class="muted-text">${wordLen}-letter ${mode} puzzle</span>
+              </div>
+              <div class="result-actions">
+                <button type="button" class="btn-secondary btn-sm" id="wl-copy">Copy</button>
+                <button type="button" class="btn-primary btn-sm" id="wl-next">Play Again</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="wl-board" style="max-width:${boardMax}px">${boardHtml}</div>
+
+          <div class="wl-bar-strip">
+            <button type="button" class="wl-strip-btn" id="wl-custom-btn">Custom</button>
+            <div class="wl-len-stepper" aria-label="Word length">
+              <button type="button" class="wl-step-btn" id="wl-len-dec" ${wordLen <= 3 ? 'disabled' : ''} aria-label="Decrease letters">−</button>
+              <span class="wl-step-val mono-num">${wordLen}</span>
+              <button type="button" class="wl-step-btn" id="wl-len-inc" ${wordLen >= 7 ? 'disabled' : ''} aria-label="Increase letters">+</button>
+            </div>
+            <button type="button" class="wl-strip-btn wl-strip-green" id="wl-results-btn">Results</button>
+          </div>
+
+          <div class="wl-keyboard">${kbHtml}</div>
         </div>
       `;
 
-      root.querySelector('#wl-mode-daily').addEventListener('click', loadDaily);
-      root.querySelector('#wl-mode-unlimited').addEventListener('click', startUnlimited);
-      root.querySelector('#wl-mode-custom').addEventListener('click', openCustomModal);
-      root.querySelector('#wl-hard-toggle').addEventListener('change', (e) => {
-        hardMode = e.target.checked;
-        ctx.showToast(hardMode ? 'Hard Mode enabled' : 'Hard Mode off');
-      });
+      root.querySelector('#wl-daily').onclick = () => loadDaily(wordLen);
+      root.querySelector('#wl-unlim').onclick = () => startUnlimited(wordLen);
+      root.querySelector('#wl-hard').onchange = (e) => { hardMode = e.target.checked; if (ctx.showToast) ctx.showToast(hardMode ? 'Hard Mode on' : 'Hard Mode off'); };
+      root.querySelector('#wl-custom-btn').onclick = () => { showCustom = !showCustom; render(); };
+      root.querySelector('#wl-len-dec').onclick = () => { if (wordLen > 3) { if (global.LessFX) global.LessFX.play('tap'); loadDaily(wordLen - 1); } };
+      root.querySelector('#wl-len-inc').onclick = () => { if (wordLen < 7) { if (global.LessFX) global.LessFX.play('tap'); loadDaily(wordLen + 1); } };
+      root.querySelector('#wl-results-btn').onclick = () => {
+        if (guesses.length && ctx.copyText) ctx.copyText(buildShare());
+        else if (ctx.openStats) ctx.openStats();
+        else if (ctx.showToast) ctx.showToast('Make a guess first to share results');
+      };
 
-      const shareBtn = root.querySelector('#wl-share-btn');
-      if (shareBtn) shareBtn.addEventListener('click', () => ctx.copyText(buildShareText()));
-      const nextBtn = root.querySelector('#wl-next-btn');
-      if (nextBtn) nextBtn.addEventListener('click', startUnlimited);
-
-      root.querySelectorAll('.wl-key').forEach((btn) => {
-        btn.addEventListener('click', () => handleKey(btn.dataset.key));
-      });
+      const cf = root.querySelector('#wl-custom-form');
+      if (cf) {
+        const ci = root.querySelector('#wl-custom-in');
+        ci.focus();
+        cf.onsubmit = (e) => {
+          e.preventDefault();
+          const v = ci.value.trim().toUpperCase();
+          if (!/^[A-Z]{3,7}$/.test(v)) { if (ctx.showToast) ctx.showToast('Enter 3 to 7 letters'); return; }
+          wordLen = v.length;
+          mode = 'custom';
+          target = v;
+          guesses = [];
+          current = '';
+          finished = false;
+          won = false;
+          showCustom = false;
+          render();
+          if (ctx.showToast) ctx.showToast(`Custom ${wordLen}-letter puzzle ready!`);
+        };
+      }
+      const cp = root.querySelector('#wl-copy');
+      if (cp) cp.onclick = () => { if (ctx.copyText) ctx.copyText(buildShare()); };
+      const nx = root.querySelector('#wl-next');
+      if (nx) nx.onclick = () => startUnlimited(wordLen);
+      root.querySelectorAll('[data-key]').forEach((b) => (b.onclick = () => handleKey(b.dataset.key)));
     }
 
     return {
-      mount(container, context) {
-        root = container;
-        ctx = context;
-        loadDaily();
-        keydownHandler = (e) => {
+      mount(el, c) {
+        root = el;
+        ctx = c || {};
+        keyHandler = (e) => {
           if (e.ctrlKey || e.metaKey || e.altKey) return;
-          if (document.querySelector('.modal-backdrop.open')) return;
-          if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            handleKey('ENTER');
-          } else if (e.key === 'Backspace') {
-            e.preventDefault();
-            handleKey('BACK');
-          } else if (/^[a-zA-Z]$/.test(e.key)) {
-            handleKey(e.key.toUpperCase());
-          }
+          if (document.getElementById('modal-backdrop')?.classList.contains('open')) return;
+          if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+          if (e.key === 'Enter') { e.preventDefault(); handleKey('ENTER'); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleKey('⌫'); }
+          else if (/^[a-zA-Z]$/.test(e.key)) handleKey(e.key.toUpperCase());
         };
-        window.addEventListener('keydown', keydownHandler);
+        window.addEventListener('keydown', keyHandler);
+        loadDaily(5);
       },
       unmount() {
-        if (keydownHandler) {
-          window.removeEventListener('keydown', keydownHandler);
-          keydownHandler = null;
-        }
+        if (keyHandler) window.removeEventListener('keydown', keyHandler);
         root = null;
       }
     };
   }
 
-  global.WordlessGame = createWordlessController;
+  global.WordlessGame = createWordlessGame;
 })(window);

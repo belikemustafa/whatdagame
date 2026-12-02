@@ -1,141 +1,166 @@
 /**
- * Lessgames App Shell — Routing, Hub view, Stats/Archive modal, Help modal, Toast, and Theme switcher.
+ * .whatdagame App Shell — Collapsible sidebar + live activity streak countdown,
+ * 9 daily games, rich visual How-to-Play modals, Archive Calendar, and all 8 Antigravity Settings themes.
  */
 (function (global) {
   const GAMES = [
     {
-      id: 'wordless',
-      storeKey: 'wordless',
-      name: 'Wordless',
-      tagline: 'Guess the hidden 5-letter word in six tries.',
-      tag: 'Word',
-      accent: 'accent-green',
+      id: 'wordless', storeKey: 'wordless', name: 'Wordless', tag: 'Word',
+      tagline: 'Guess the hidden 3–7 letter word in six tries.',
       factory: () => global.WordlessGame(),
-      help: [
-        'Guess the secret <strong>5-letter word</strong> in 6 tries.',
-        '<strong>Green</strong> means the letter is in the right spot. <strong>Gold</strong> means it’s in the word, in a different spot. <strong>Gray</strong> means it’s not in the word.',
-        'Try <strong>Hard Mode</strong> to require reusing revealed clues, or create a <strong>Custom</strong> word to challenge a friend.'
-      ],
-      icon: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect x="4" y="6" width="10" height="10" rx="2.5" fill="var(--tile-correct)"/>
-        <rect x="15" y="6" width="10" height="10" rx="2.5" fill="var(--tile-present)"/>
-        <rect x="26" y="6" width="10" height="10" rx="2.5" fill="var(--tile-absent)"/>
-        <rect x="4" y="18" width="10" height="10" rx="2.5" fill="var(--tile-correct)"/>
-        <rect x="15" y="18" width="10" height="10" rx="2.5" fill="var(--tile-correct)"/>
-        <rect x="26" y="18" width="10" height="10" rx="2.5" fill="var(--tile-correct)"/>
-      </svg>`
+      howHtml: `
+        <p class="htp-sub">Type a word. Tiles reveal how close you are.</p>
+        <div class="htp-card">
+          <div class="htp-tiles">
+            <span class="htp-t htp-g">W</span><span class="htp-t htp-x">E</span><span class="htp-t htp-y">A</span><span class="htp-t htp-x">R</span><span class="htp-t htp-x">Y</span>
+          </div>
+          <div class="htp-legend">
+            <div><span class="htp-mini htp-g">W</span> Correct letter, correct spot</div>
+            <div><span class="htp-mini htp-y">A</span> Correct letter, wrong spot</div>
+            <div><span class="htp-mini htp-x">R</span> Not in the word</div>
+          </div>
+        </div>`
     },
     {
-      id: 'songless',
-      storeKey: 'songless',
-      name: 'Songless',
-      tagline: 'Hear a tiny synth snippet and name the track.',
-      tag: 'Music',
-      accent: 'accent-coral',
+      id: 'songless', storeKey: 'songless', name: 'Songless', tag: 'Music',
+      tagline: 'Hear a tiny Apple Music clip and name the track.',
       factory: () => global.SonglessGame(),
-      help: [
-        'Press <strong>Play Snippet</strong> to hear a short synthesized clip of an iconic song (starting at 0.5s).',
-        'Search by title or artist to guess, or press <strong>Skip</strong> to unlock a longer clip (up to 12 seconds).',
-        'Switch between <strong>Top Hits, Pop, Rock, Hip Hop, and EDM</strong> anytime.'
-      ],
-      icon: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect x="6" y="16" width="4" height="12" rx="2" fill="currentColor" opacity="0.45"/>
-        <rect x="13" y="10" width="4" height="22" rx="2" fill="var(--accent-coral)"/>
-        <rect x="20" y="6" width="4" height="28" rx="2" fill="var(--accent-coral)"/>
-        <rect x="27" y="13" width="4" height="17" rx="2" fill="currentColor" opacity="0.7"/>
-        <rect x="34" y="18" width="4" height="8" rx="2" fill="currentColor" opacity="0.35"/>
-      </svg>`
+      howHtml: `
+        <p class="htp-sub">Listen to a snippet. Wrong answers or Skip unlock more.</p>
+        <div class="htp-card">
+          <div class="htp-segs"><span style="width:10%;background:var(--tile-correct)"></span><span style="width:15%;background:var(--ink-muted)"></span><span style="width:20%"></span><span style="width:25%"></span><span style="width:30%"></span></div>
+          <div class="htp-legend">
+            <div><span class="htp-dot-g">▶</span> Play the current Apple Music snippet</div>
+            <div><span class="htp-pill-demo">Skip</span> Unlock a longer clip (0.1s → 15s)</div>
+            <div><span class="htp-mini htp-r"></span> Wrong artist &amp; song</div>
+            <div><span class="htp-mini htp-y"></span> Right artist, wrong song</div>
+            <div><span class="htp-mini htp-g"></span> Got it!</div>
+          </div>
+        </div>`
     },
     {
-      id: 'spelling-bee',
-      storeKey: 'spellingBee',
-      name: 'Spelling Bee',
-      tagline: 'Build words from seven honeycomb letters.',
-      tag: 'Words',
-      accent: 'accent-gold',
+      id: 'spelling-bee', storeKey: 'spellingBee', name: 'Spelling Bee', tag: 'Audio',
+      tagline: 'Listen to the word and spell it across 5 rounds (or Honeycomb).',
       factory: () => global.SpellingBeeGame(),
-      help: [
-        'Form words of <strong>4 or more letters</strong> using only the 7 letters in the hive.',
-        'Every word must include the <strong>highlighted center letter</strong>. Letters can be reused.',
-        '4-letter words earn 1 point; longer words earn 1 point per letter. Use all 7 letters for a <strong>+7 Pangram bonus</strong>!'
-      ],
-      icon: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <polygon points="20,13 26,16.5 26,23.5 20,27 14,23.5 14,16.5" fill="var(--tile-present)"/>
-        <polygon points="20,4 25,7 25,12 20,14.5 15,12 15,7" fill="currentColor" opacity="0.18"/>
-        <polygon points="20,25.5 25,28 25,33 20,36 15,33 15,28" fill="currentColor" opacity="0.18"/>
-        <polygon points="10.5,10 15.5,12.8 15.5,18.2 10.5,21 5.5,18.2 5.5,12.8" fill="currentColor" opacity="0.18"/>
-        <polygon points="29.5,10 34.5,12.8 34.5,18.2 29.5,21 24.5,18.2 24.5,12.8" fill="currentColor" opacity="0.18"/>
-      </svg>`
+      howHtml: `
+        <p class="htp-sub">Listen to the word. Spell it correctly across 5 rounds.</p>
+        <div class="htp-card">
+          <div class="htp-tiles">
+            <span class="htp-t htp-g">A</span><span class="htp-t htp-g">P</span><span class="htp-t htp-g">P</span><span class="htp-t htp-x">L</span><span class="htp-t htp-empty"></span>
+          </div>
+          <div class="htp-legend">
+            <div><span class="htp-dot-g">🔊</span> Click to listen</div>
+            <div><span class="htp-pill-demo">Definition</span> Show the meaning</div>
+            <div><span class="htp-pill-demo">Sentence</span> Use it in a sentence</div>
+          </div>
+        </div>`
     },
     {
-      id: 'more-less',
-      storeKey: 'moreLess',
-      name: 'More/less',
-      tagline: 'Guess which option ranks higher across trivia.',
-      tag: 'Trivia',
-      accent: 'accent-blue',
+      id: 'more-less', storeKey: 'moreLess', name: 'More/less', tag: 'Trivia',
+      tagline: 'Tap which card ranks higher across 5 live categories.',
       factory: () => global.MoreLessGame(),
-      help: [
-        'Compare two items and guess whether the right card has <strong>More ▲</strong> or <strong>Less ▼</strong> than the left card.',
-        'Play across <strong>Google Searches</strong>, <strong>Spotify Streams</strong>, and <strong>Movie Ratings</strong>.',
-        'Tackle the <strong>Daily 10</strong> challenge or see how far you can push your streak in <strong>Endless</strong> mode.'
-      ],
-      icon: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <path d="M13 24L20 13L27 24H13Z" fill="var(--tile-correct)"/>
-        <path d="M13 27H27L20 35L13 27Z" fill="var(--accent-coral)" opacity="0.85"/>
-      </svg>`
+      howHtml: `
+        <p class="htp-sub">Click which side has more across 5 categories.</p>
+        <div class="htp-card">
+          <div class="htp-duel-mini">
+            <div class="htp-duel-box">🔍<br/><span>Twitter</span></div>
+            <span class="muted-text">or</span>
+            <div class="htp-duel-box">▶<br/><span>YouTube</span></div>
+          </div>
+          <div class="htp-legend" style="flex-direction:row;justify-content:center;gap:18px;margin-top:12px">
+            <div><span class="htp-mini htp-g">✓</span> Correct</div>
+            <div><span class="htp-mini htp-r">✕</span> Wrong</div>
+          </div>
+        </div>`
     },
     {
-      id: 'clueless',
-      storeKey: 'clueless',
-      name: 'Clueless',
-      tagline: 'Hunt down the #1 secret word by semantic closeness.',
-      tag: 'Logic',
-      accent: 'accent-teal',
+      id: 'clueless', storeKey: 'clueless', name: 'Clueless', tag: 'Logic',
+      tagline: 'Track down the #1 secret word by semantic closeness.',
       factory: () => global.CluelessGame(),
-      help: [
-        'Type any English word. The number shows how close it is in meaning to today’s secret word (<strong>#1</strong>).',
-        'Guesses sort automatically from <strong>closest (green)</strong> to <strong>farthest (gray)</strong>.',
-        'Stuck? Use <strong>Hint</strong> to reveal a word closer to #1.'
-      ],
-      icon: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect x="6" y="8" width="28" height="6" rx="3" fill="var(--tile-correct)"/>
-        <rect x="6" y="17" width="20" height="6" rx="3" fill="var(--tile-present)"/>
-        <rect x="6" y="26" width="11" height="6" rx="3" fill="var(--tile-absent)"/>
-      </svg>`
+      howHtml: `
+        <p class="htp-sub">Type a word. The number shows how close it is to #1.</p>
+        <div class="htp-card" style="display:flex;flex-direction:column;gap:6px">
+          <div class="cl-vivid-row"><div class="cl-vivid-fill cl-bar-win" style="width:100%"></div><div class="cl-vivid-inner"><span>Apple</span><span>🏆</span></div></div>
+          <div class="cl-vivid-row"><div class="cl-vivid-fill cl-bar-green" style="width:88%"></div><div class="cl-vivid-inner"><span>Red</span><span class="mono-num">9</span></div></div>
+          <div class="cl-vivid-row"><div class="cl-vivid-fill cl-bar-green" style="width:74%"></div><div class="cl-vivid-inner"><span>Fruit</span><span class="mono-num">35</span></div></div>
+          <div class="cl-vivid-row"><div class="cl-vivid-fill cl-bar-orange" style="width:45%"></div><div class="cl-vivid-inner"><span>Food</span><span class="mono-num">128</span></div></div>
+          <div class="cl-vivid-row"><div class="cl-vivid-fill cl-bar-red" style="width:8%"></div><div class="cl-vivid-inner"><span>Water</span><span class="mono-num">1,521</span></div></div>
+        </div>`
     },
     {
-      id: 'guessless',
-      storeKey: 'guessless',
-      name: 'Guessless',
-      tagline: 'Five daily estimation questions. Closer scores higher.',
-      tag: 'Numbers',
-      accent: 'accent-ink',
+      id: 'guessless', storeKey: 'guessless', name: 'Guessless', tag: 'Numbers',
+      tagline: '75 estimation questions with live facts & Fermi calculator.',
       factory: () => global.GuesslessGame(),
-      help: [
-        'Answer <strong>5 estimation questions</strong> across Tech, Science, Space, Geography, History, and Culture.',
-        'You can type shorthand numbers like <strong>24k</strong>, <strong>1.3m</strong>, or <strong>2.5b</strong>.',
-        'Each question scores up to <strong>20.0 points</strong> based on how close your estimate is — aim for <strong>100.0</strong>!'
-      ],
-      icon: `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <line x1="6" y1="22" x2="34" y2="22" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity="0.3"/>
-        <circle cx="20" cy="22" r="5" fill="var(--tile-correct)"/>
-        <circle cx="28" cy="22" r="3.5" fill="var(--tile-present)"/>
-      </svg>`
+      howHtml: `
+        <p class="htp-sub">Estimate 5 numerical questions. Closer guesses score up to 20 pts each.</p>
+        <div class="htp-card">
+          <div class="htp-legend">
+            <div><span class="htp-pill-demo">24k / 1.3m</span> Type shorthand or tap +K/+M/+B/+T</div>
+            <div><span class="htp-pill-demo">🖩</span> Open the built-in Fermi Calculator anytime</div>
+            <div><span class="htp-mini htp-g">●</span> Live-verified 2026 facts refreshed from search</div>
+          </div>
+        </div>`
+    },
+    {
+      id: 'linkless', storeKey: 'linkless', name: 'Linkless', tag: 'Groups',
+      tagline: 'Find 4 hidden groups of 4 connected words.',
+      factory: () => global.LinklessGame(),
+      howHtml: `
+        <p class="htp-sub">Select 4 words that share a common theme. You get 4 mistakes.</p>
+        <div class="htp-card">
+          <div class="htp-legend">
+            <div><span class="htp-mini" style="background:#eab308"></span> Straightforward</div>
+            <div><span class="htp-mini" style="background:#22c55e"></span> Medium</div>
+            <div><span class="htp-mini" style="background:#3b82f6"></span> Tricky</div>
+            <div><span class="htp-mini" style="background:#a855f7"></span> Devious</div>
+          </div>
+        </div>`
+    },
+    {
+      id: 'mathless', storeKey: 'mathless', name: 'Mathless', tag: 'Math',
+      tagline: 'Crack the hidden 8-tile math equation in six tries.',
+      factory: () => global.MathlessGame(),
+      howHtml: `
+        <p class="htp-sub">Enter any valid 8-character equation (order of operations applies).</p>
+        <div class="htp-card">
+          <div class="htp-tiles">
+            <span class="htp-t htp-g">9</span><span class="htp-t htp-g">*</span><span class="htp-t htp-y">8</span><span class="htp-t htp-x">-</span><span class="htp-t htp-g">1</span><span class="htp-t htp-x">4</span><span class="htp-t htp-g">=</span><span class="htp-t htp-y">5</span>
+          </div>
+          <div class="htp-legend">
+            <div><span class="htp-mini htp-g">9</span> Right symbol, right spot</div>
+            <div><span class="htp-mini htp-y">8</span> In the equation, wrong spot</div>
+          </div>
+        </div>`
+    },
+    {
+      id: 'flagless', storeKey: 'flagless', name: 'Flagless', tag: 'World',
+      tagline: 'Identify 5 world flags daily with region & capital hints.',
+      factory: () => global.FlaglessGame(),
+      howHtml: `
+        <p class="htp-sub">Name the country for each flag across 5 daily rounds.</p>
+        <div class="htp-card">
+          <div class="htp-legend">
+            <div><span class="htp-pill-demo">Hint</span> Reveal Region → Capital → Population</div>
+            <div><span class="htp-mini htp-g">✓</span> Score 4/5 or 5/5 for a celebration burst</div>
+          </div>
+        </div>`
     }
   ];
 
   let activeGameId = null;
   let activeDateKey = null;
-  let activeView = 'hub'; // 'hub' | 'game' | 'archive'
+  let activeView = 'hub';
   let activeController = null;
   let archiveGameId = 'wordless';
   let archiveMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let toastTimer = null;
+  let countdownTimer = null;
 
+  const sidebarEl = document.getElementById('wdg-sidebar');
+  const scrimEl = document.getElementById('wdg-side-scrim');
+  const sideNavEl = document.getElementById('side-game-nav');
+  const sideActivityEl = document.getElementById('side-activity');
   const mainEl = document.getElementById('app-main');
-  const navEl = document.getElementById('top-game-nav');
-  const progressBadgeEl = document.getElementById('daily-progress-pill');
   const archiveBtn = document.getElementById('btn-archive');
   const syncBtn = document.getElementById('btn-sync');
   const sfxBtn = document.getElementById('btn-sfx');
@@ -147,7 +172,18 @@
   const helpBtn = document.getElementById('btn-help');
   const statsBtn = document.getElementById('btn-stats');
   const themeBtn = document.getElementById('btn-theme');
-  const brandLink = document.getElementById('brand-home');
+
+  function toggleSidebar(open) {
+    if (!sidebarEl) return;
+    const isDesktop = window.innerWidth >= 1024;
+    if (isDesktop) {
+      sidebarEl.classList.toggle('collapsed', open === false ? true : open === true ? false : !sidebarEl.classList.contains('collapsed'));
+    } else {
+      const next = open !== undefined ? open : !sidebarEl.classList.contains('mobile-open');
+      sidebarEl.classList.toggle('mobile-open', next);
+      if (scrimEl) scrimEl.classList.toggle('open', next);
+    }
+  }
 
   function showToast(msg) {
     if (!toastEl) return;
@@ -159,47 +195,76 @@
 
   function copyText(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(
-        () => showToast('Results copied to clipboard!'),
-        () => fallbackCopy(text)
-      );
+      navigator.clipboard.writeText(text).then(() => showToast('Results copied!'), () => showToast('Ready to share'));
     } else {
-      fallbackCopy(text);
+      showToast('Copied summary');
     }
   }
 
-  function fallbackCopy(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try {
-      document.execCommand('copy');
-      showToast('Results copied to clipboard!');
-    } catch (_) {
-      showToast('Unable to copy automatically');
-    }
-    ta.remove();
+  function getMidnightCountdown() {
+    const now = new Date();
+    const mid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    const diff = Math.max(0, Math.floor((mid - now) / 1000));
+    const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+    const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+    const s = String(diff % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
   }
 
-  function updateDailyBadge() {
-    const done = global.LessStore.getTodayCompletionCount();
-    if (progressBadgeEl) {
-      progressBadgeEl.textContent = `${done}/6 today`;
-      progressBadgeEl.classList.toggle('all-done', done === 6);
+  function renderSidebar() {
+    if (sideNavEl) {
+      sideNavEl.innerHTML = GAMES.map((g) => {
+        const rec = global.LessStore.getDailyRecord(g.storeKey);
+        const done = rec && rec.completed;
+        const active = activeView === 'game' && activeGameId === g.id;
+        return `
+          <button type="button" class="wdg-side-item ${active ? 'active' : ''}" data-snav="${g.id}">
+            <span>${g.name.toUpperCase()}</span>
+            <span class="wdg-side-right">${done ? '<span class="nav-check">✓</span>' : '<span class="wdg-chev">›</span>'}</span>
+          </button>
+        `;
+      }).join('');
+      sideNavEl.querySelectorAll('[data-snav]').forEach((b) => {
+        b.onclick = () => {
+          if (global.LessFX) global.LessFX.play('tap');
+          if (window.innerWidth < 1024) toggleSidebar(false);
+          navigateTo(b.dataset.snav);
+        };
+      });
     }
-    if (archiveBtn) {
-      archiveBtn.classList.toggle('active', activeView === 'archive');
+
+    if (sideActivityEl) {
+      const monthName = new Date().toLocaleString('en-US', { month: 'long' }).toUpperCase();
+      const days = global.LessStore.getRecentActivity(7);
+      const anyToday = days[days.length - 1]?.count > 0;
+      sideActivityEl.innerHTML = `
+        <div class="wdg-act-head">
+          <span>${monthName} ACTIVITY</span>
+          <span class="mono-num" id="wdg-countdown">↻ ${getMidnightCountdown()}</span>
+        </div>
+        <div class="wdg-act-pills">
+          ${days.map((d) => `<button type="button" data-act-day="${d.dateKey}" class="wdg-day-dot ${d.count > 0 ? 'done' : ''} ${d.isToday ? 'today' : ''}" title="${d.count}/${GAMES.length} solved">${d.dayNum}</button>`).join('')}
+        </div>
+        <div class="wdg-act-note">${anyToday ? `${days[days.length - 1].count}/${GAMES.length} solved today — streak alive!` : 'Play a game to keep the streak alive!'}</div>
+      `;
+      sideActivityEl.querySelectorAll('[data-act-day]').forEach((b) => {
+        b.onclick = () => {
+          if (window.innerWidth < 1024) toggleSidebar(false);
+          renderArchive();
+        };
+      });
     }
+  }
+
+  function updateChrome() {
+    renderSidebar();
+    if (archiveBtn) archiveBtn.classList.toggle('active', activeView === 'archive');
     if (mobileDock) {
       mobileDock.querySelectorAll('[data-dock]').forEach((b) => {
         const d = b.dataset.dock;
-        b.classList.toggle('active', (d === 'hub' && activeView === 'hub') || (d === 'archive' && activeView === 'archive'));
+        b.classList.toggle('active', (d === 'hub' && (activeView === 'hub' || activeView === 'game')) || (d === 'archive' && activeView === 'archive'));
       });
     }
-    renderTopNav();
   }
 
   async function triggerLiveSync() {
@@ -212,68 +277,43 @@
       if (activeView === 'game' && activeGameId) navigateTo(activeGameId, activeDateKey);
       else if (activeView === 'hub') renderHub();
     } else {
-      showToast('Using Google-verified Dec 2026 pack (run node server.js for continuous live API sync)');
+      showToast('Using Google-verified Dec 2026 pack (run node server.js for live API)');
     }
-  }
-
-  function renderTopNav() {
-    if (!navEl) return;
-    navEl.innerHTML = GAMES.map((g) => {
-      const rec = global.LessStore.getDailyRecord(g.storeKey);
-      const done = rec && rec.completed;
-      return `
-        <button type="button" class="nav-pill ${activeView === 'game' && activeGameId === g.id ? 'active' : ''}" data-nav="${g.id}">
-          <span>${g.name}</span>
-          ${done ? '<span class="nav-check" aria-label="Completed">✓</span>' : ''}
-        </button>
-      `;
-    }).join('');
-
-    navEl.querySelectorAll('[data-nav]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo(btn.dataset.nav));
-    });
   }
 
   function renderHub() {
-    if (activeController) {
-      activeController.unmount();
-      activeController = null;
-    }
+    if (activeController) { activeController.unmount(); activeController = null; }
     activeView = 'hub';
     activeGameId = null;
     activeDateKey = null;
-    updateDailyBadge();
+    updateChrome();
     if (helpBtn) helpBtn.style.display = 'none';
 
     const todayKey = global.LessStore.getTodayKey();
     const dateStr = global.LessStore.formatDisplayDate(todayKey);
     const doneCount = global.LessStore.getTodayCompletionCount();
+    const total = GAMES.length;
     const liveMeta = global.LessLive ? global.LessLive.getMeta() : { updatedAt: 'Dec 2, 2026' };
     const ringCirc = 2 * Math.PI * 22;
-    const ringOffset = ringCirc * (1 - doneCount / 6);
+    const ringOffset = ringCirc * (1 - doneCount / total);
 
     const cardsHtml = GAMES.map((g, idx) => {
       const rec = global.LessStore.getDailyRecord(g.storeKey);
       const isDone = rec && rec.completed;
-      const inProgress = rec && !isDone;
-      const statusText = isDone
-        ? `Solved${rec.summary ? ` · ${rec.summary}` : ''}`
-        : inProgress
-        ? 'In progress'
-        : 'Play today';
-      const statusCls = isDone ? 'status-done' : inProgress ? 'status-prog' : 'status-open';
-
+      const inProg = rec && !isDone;
+      const statusText = isDone ? `Solved${rec.summary ? ` · ${rec.summary}` : ''}` : inProg ? 'In progress' : 'Play today';
+      const statusCls = isDone ? 'status-done' : inProg ? 'status-prog' : 'status-open';
       return `
-        <article class="hub-card surface-card anim-card-in" style="animation-delay:${idx * 55}ms" data-open="${g.id}" tabindex="0" role="button" aria-label="Play ${g.name}">
+        <article class="hub-card surface-card anim-card-in" style="animation-delay:${idx * 45}ms" data-open="${g.id}" tabindex="0" role="button">
           <div class="hub-card-media">
-            <img src="assets/${g.id}.webp" alt="${g.name} minimal illustration" class="clean-art-img" loading="lazy" />
+            <img src="assets/${g.id}.webp" alt="${g.name}" class="clean-art-img" loading="lazy" />
             <span class="hub-tag">${g.tag}</span>
           </div>
           <h2 class="hub-card-title">${g.name}</h2>
           <p class="hub-card-desc muted-text">${g.tagline}</p>
           <div class="hub-card-foot">
             <span class="hub-status ${statusCls}">${isDone ? '✓ ' : ''}${statusText}</span>
-            <span class="hub-arrow" aria-hidden="true">→</span>
+            <span class="hub-arrow">→</span>
           </div>
         </article>
       `;
@@ -282,58 +322,38 @@
     mainEl.innerHTML = `
       <section class="hub-view">
         <header class="hub-hero">
-          <div class="hero-doodles" aria-hidden="true">
-            <svg class="doodle doodle-1" viewBox="0 0 36 36"><rect x="4" y="4" width="28" height="28" rx="7" fill="var(--tile-correct)" opacity="0.22"/></svg>
-            <svg class="doodle doodle-2" viewBox="0 0 36 36"><polygon points="18,3 31,10.5 31,25.5 18,33 5,25.5 5,10.5" fill="var(--tile-present)" opacity="0.24"/></svg>
-            <svg class="doodle doodle-3" viewBox="0 0 36 36"><circle cx="18" cy="18" r="13" fill="var(--accent-coral)" opacity="0.18"/></svg>
-          </div>
-
           <div class="hub-ring-row">
             <svg class="progress-ring" viewBox="0 0 56 56" aria-hidden="true">
               <circle cx="28" cy="28" r="22" fill="none" stroke="var(--border)" stroke-width="4.5"/>
               <circle cx="28" cy="28" r="22" fill="none" stroke="var(--tile-correct)" stroke-width="4.5" stroke-linecap="round"
                 stroke-dasharray="${ringCirc.toFixed(1)}" stroke-dashoffset="${ringOffset.toFixed(1)}" transform="rotate(-90 28 28)"/>
-              <text x="28" y="32" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">${doneCount}/6</text>
+              <text x="28" y="32" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--ink)">${doneCount}/${total}</text>
             </svg>
             <div class="hub-ring-meta">
               <div class="hub-date mono-num">${dateStr} · Daily Ritual</div>
-              <div class="live-meta-note"><span class="live-dot"></span> Google-verified trivia · ${liveMeta.updatedAt}</div>
+              <div class="live-meta-note"><span class="live-dot"></span> Apple Music + Live trivia · ${liveMeta.updatedAt}</div>
             </div>
           </div>
-
-          <h1>Six daily puzzles.<br/>Playfully minimal.</h1>
-          <p class="hub-sub muted-text">
-            Wordless, Songless, Spelling Bee, More/less, Clueless, and Guessless — crafted for quick joy on phone or desktop.
-          </p>
+          <h1 class="wdg-hero-title">.whatdagame</h1>
+          <p class="hub-sub muted-text">Nine crisp daily puzzles — Wordless, Songless, Spelling Bee, More/less, Clueless, Guessless, Linkless, Mathless, and Flagless.</p>
         </header>
         <div class="hub-grid">${cardsHtml}</div>
       </section>
     `;
 
     mainEl.querySelectorAll('[data-open]').forEach((card) => {
-      const open = () => {
-        if (global.LessFX) global.LessFX.play('pop');
-        navigateTo(card.dataset.open);
-      };
-      card.addEventListener('click', open);
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          open();
-        }
-      });
+      const open = () => { if (global.LessFX) global.LessFX.play('pop'); navigateTo(card.dataset.open); };
+      card.onclick = open;
+      card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
     });
   }
 
   function renderArchive() {
-    if (activeController) {
-      activeController.unmount();
-      activeController = null;
-    }
+    if (activeController) { activeController.unmount(); activeController = null; }
     activeView = 'archive';
     activeGameId = null;
     activeDateKey = null;
-    updateDailyBadge();
+    updateChrome();
     if (helpBtn) helpBtn.style.display = 'none';
     try { history.replaceState(null, '', '#archive'); } catch (_) {}
 
@@ -346,36 +366,23 @@
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const firstDow = new Date(year, month, 1).getDay();
 
-    // Calculate stats for selected game across all recorded days
-    let totalPlayed = 0;
-    let totalCompleted = 0;
+    let totalPlayed = 0, totalCompleted = 0;
     for (const dayObj of Object.values(st.daily || {})) {
       const r = dayObj[def.storeKey];
-      if (r) {
-        totalPlayed++;
-        if (r.completed) totalCompleted++;
-      }
+      if (r) { totalPlayed++; if (r.completed) totalCompleted++; }
     }
     const winRate = totalPlayed ? `${Math.round((totalCompleted / totalPlayed) * 100)}%` : '—';
 
-    let monthDone = 0;
-    let gridCells = '';
+    let monthDone = 0, gridCells = '';
     for (let b = 0; b < firstDow; b++) gridCells += '<div class="arc-blank"></div>';
     for (let d = 1; d <= daysInMonth; d++) {
       const dk = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const isFuture = dk > todayKey;
-      const isToday = dk === todayKey;
+      const isFuture = dk > todayKey, isToday = dk === todayKey;
       const rec = global.LessStore.getDailyRecord(def.storeKey, dk);
-      const isDone = rec && rec.completed;
-      const isProg = rec && !isDone;
+      const isDone = rec && rec.completed, isProg = rec && !isDone;
       if (isDone) monthDone++;
-      const cls = [
-        'arc-day',
-        isToday ? 'arc-today' : '',
-        isDone ? 'arc-done' : isProg ? 'arc-prog' : ''
-      ].filter(Boolean).join(' ');
-      const sub = isDone ? '✓' : isProg ? '•' : '';
-      gridCells += `<button type="button" class="${cls}" data-arc-date="${dk}" ${isFuture ? 'disabled' : ''}><span>${d}</span>${sub ? `<span class="arc-day-sub">${sub}</span>` : ''}</button>`;
+      const cls = ['arc-day', isToday ? 'arc-today' : '', isDone ? 'arc-done' : isProg ? 'arc-prog' : ''].filter(Boolean).join(' ');
+      gridCells += `<button type="button" class="${cls}" data-arc-date="${dk}" ${isFuture ? 'disabled' : ''}><span>${d}</span>${isDone ? '<span class="arc-day-sub">✓</span>' : isProg ? '<span class="arc-day-sub">•</span>' : ''}</button>`;
     }
 
     const nowMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -383,129 +390,82 @@
 
     mainEl.innerHTML = `
       <section class="stage-view">
-        <div class="stage-header">
+        <div class="wdg-game-top">
           <button type="button" class="btn-ghost btn-sm" id="arc-back">← All Games</button>
-          <div class="stage-title-group">
-            <h1>Archive</h1>
-            <span class="muted-text stage-tagline">Play any past daily puzzle from the calendar.</span>
-          </div>
+          <h1 class="wdg-stage-title">Archive</h1>
+          <div style="width:82px"></div>
         </div>
-
         <div class="arc-shell">
-          <div class="mode-pills">
+          <div class="mode-pills" style="justify-content:center">
             ${GAMES.map((g) => `<button type="button" class="pill-btn ${g.id === def.id ? 'active' : ''}" data-arc-game="${g.id}">${g.name}</button>`).join('')}
           </div>
-
           <div class="arc-stats">
-            <div class="surface-card arc-stat">
-              <div class="arc-stat-val mono-num">${totalPlayed}</div>
-              <div class="muted-text" style="font-size:0.82rem">Days Played</div>
-            </div>
-            <div class="surface-card arc-stat">
-              <div class="arc-stat-val mono-num">${winRate}</div>
-              <div class="muted-text" style="font-size:0.82rem">Completion Rate</div>
-            </div>
-            <div class="surface-card arc-stat">
-              <div class="arc-stat-val mono-num">${monthDone}/${daysInMonth}</div>
-              <div class="muted-text" style="font-size:0.82rem">Month Complete</div>
-            </div>
+            <div class="surface-card arc-stat"><div class="arc-stat-val mono-num">${totalPlayed}</div><div class="muted-text" style="font-size:0.8rem">Days Played</div></div>
+            <div class="surface-card arc-stat"><div class="arc-stat-val mono-num">${winRate}</div><div class="muted-text" style="font-size:0.8rem">Complete Rate</div></div>
+            <div class="surface-card arc-stat"><div class="arc-stat-val mono-num">${monthDone}/${daysInMonth}</div><div class="muted-text" style="font-size:0.8rem">This Month</div></div>
           </div>
-
           <div class="surface-card arc-cal-card">
             <div class="arc-cal-head">
               <button type="button" class="btn-secondary btn-sm" id="arc-prev">← Prev</button>
               <div class="arc-cal-month">${monthNames[month]} ${year}</div>
               <button type="button" class="btn-secondary btn-sm" id="arc-next" ${canGoNext ? '' : 'disabled'}>Next →</button>
             </div>
-            <div class="arc-weekdays">
-              <span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span>
-            </div>
+            <div class="arc-weekdays"><span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span></div>
             <div class="arc-grid">${gridCells}</div>
           </div>
         </div>
       </section>
     `;
 
-    mainEl.querySelector('#arc-back').addEventListener('click', () => navigateTo(null));
-    mainEl.querySelectorAll('[data-arc-game]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        archiveGameId = btn.dataset.arcGame;
-        renderArchive();
-      });
-    });
-    mainEl.querySelector('#arc-prev').addEventListener('click', () => {
-      archiveMonth = new Date(year, month - 1, 1);
-      renderArchive();
-    });
-    mainEl.querySelector('#arc-next').addEventListener('click', () => {
-      if (!canGoNext) return;
-      archiveMonth = new Date(year, month + 1, 1);
-      renderArchive();
-    });
-    mainEl.querySelectorAll('[data-arc-date]').forEach((btn) => {
-      btn.addEventListener('click', () => navigateTo(def.id, btn.dataset.arcDate));
-    });
+    mainEl.querySelector('#arc-back').onclick = () => navigateTo(null);
+    mainEl.querySelectorAll('[data-arc-game]').forEach((b) => (b.onclick = () => { archiveGameId = b.dataset.arcGame; renderArchive(); }));
+    mainEl.querySelector('#arc-prev').onclick = () => { archiveMonth = new Date(year, month - 1, 1); renderArchive(); };
+    mainEl.querySelector('#arc-next').onclick = () => { if (canGoNext) { archiveMonth = new Date(year, month + 1, 1); renderArchive(); } };
+    mainEl.querySelectorAll('[data-arc-date]').forEach((b) => (b.onclick = () => navigateTo(def.id, b.dataset.arcDate)));
   }
 
   function navigateTo(gameId, dateKey = null) {
     if (!gameId) {
-      if (window.location.hash) {
-        try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
-      }
+      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
       renderHub();
       return;
     }
-
-    if (gameId === 'archive') {
-      renderArchive();
-      return;
-    }
+    if (gameId === 'archive') { renderArchive(); return; }
 
     const def = GAMES.find((g) => g.id === gameId);
-    if (!def) {
-      renderHub();
-      return;
-    }
-
-    if (activeController) {
-      activeController.unmount();
-      activeController = null;
-    }
+    if (!def) { renderHub(); return; }
+    if (activeController) { activeController.unmount(); activeController = null; }
 
     activeView = 'game';
     activeGameId = def.id;
     activeDateKey = dateKey || global.LessStore.getTodayKey();
     const isPastDate = activeDateKey !== global.LessStore.getTodayKey();
-    updateDailyBadge();
+    updateChrome();
     if (helpBtn) helpBtn.style.display = 'inline-flex';
     try { history.replaceState(null, '', '#' + def.id); } catch (_) {}
 
     mainEl.innerHTML = `
       <section class="stage-view">
-        <div class="stage-header">
-          <button type="button" class="btn-ghost btn-sm" id="stage-back">${isPastDate ? '← Archive' : '← All Games'}</button>
-          <div class="stage-thumb"><img src="assets/${def.id}.webp" alt="${def.name}" class="clean-art-img" /></div>
-          <div class="stage-title-group">
-            <h1>${def.name}</h1>
-            <span class="muted-text stage-tagline">${isPastDate ? `Archive Puzzle · ${global.LessStore.formatDisplayDate(activeDateKey)}` : def.tagline}</span>
+        <div class="wdg-game-top">
+          <button type="button" class="btn-ghost btn-sm" id="stage-back">${isPastDate ? '← Archive' : '← Games'}</button>
+          <div style="text-align:center">
+            <h1 class="wdg-stage-title">${def.name}</h1>
+            ${isPastDate ? `<div class="muted-text" style="font-size:0.78rem;margin-top:2px">Archive · ${global.LessStore.formatDisplayDate(activeDateKey)}</div>` : ''}
           </div>
+          <div style="width:76px"></div>
         </div>
         <div id="game-mount"></div>
       </section>
     `;
 
-    mainEl.querySelector('#stage-back').addEventListener('click', () => {
-      if (isPastDate) renderArchive();
-      else navigateTo(null);
-    });
-
-    const mountEl = mainEl.querySelector('#game-mount');
+    mainEl.querySelector('#stage-back').onclick = () => (isPastDate ? renderArchive() : navigateTo(null));
     activeController = def.factory();
-    activeController.mount(mountEl, {
+    activeController.mount(mainEl.querySelector('#game-mount'), {
       dateKey: activeDateKey,
       showToast,
       copyText,
-      onStatusChange: updateDailyBadge
+      openStats: openStatsModal,
+      onStatusChange: updateChrome
     });
   }
 
@@ -522,46 +482,41 @@
   function openHelpModal() {
     const def = GAMES.find((g) => g.id === activeGameId);
     if (!def) return;
-    openModal(
-      `How to Play ${def.name}`,
-      `<ul class="help-list">${def.help.map((line) => `<li>${line}</li>`).join('')}</ul>`
-    );
+    openModal('How to Play', def.howHtml);
   }
 
   function openStatsModal() {
-    const st = global.LessStore.getState();
-    const s = st.stats;
+    const s = global.LessStore.getState().stats;
     const todayDone = global.LessStore.getTodayCompletionCount();
-
     const rows = [
-      { name: 'Wordless', val: `${s.wordless.won || 0}/${s.wordless.played || 0} won · Streak ${s.wordless.streak || 0}` },
-      { name: 'Songless', val: `${s.songless.won || 0}/${s.songless.played || 0} won · Best ${s.songless.bestStreak || 0}` },
-      { name: 'Spelling Bee', val: `Best ${s.spellingBee.bestScore || 0} pts · ${s.spellingBee.pangrams || 0} pangrams` },
-      { name: 'More/less', val: `Daily Best ${s.moreLess.dailyBest || 0}/10 · Endless ${s.moreLess.bestStreak || 0}` },
-      { name: 'Clueless', val: `${s.clueless.won || 0} solved${s.clueless.bestGuesses ? ` · Best ${s.clueless.bestGuesses} guesses` : ''}` },
-      { name: 'Guessless', val: `Best ${(s.guessless.bestScore || 0).toFixed(1)} / 100.0` }
+      ['Wordless', `${s.wordless.won || 0}/${s.wordless.played || 0} won · Streak ${s.wordless.streak || 0}`],
+      ['Songless', `${s.songless.won || 0}/${s.songless.played || 0} won · Best ${s.songless.bestStreak || 0}`],
+      ['Spelling Bee', `${s.spellingBee.won || 0}/${s.spellingBee.played || 0} won · Best ${s.spellingBee.bestScore || 0}`],
+      ['More/less', `Daily ${s.moreLess.dailyBest || 0}/10 · Endless ${s.moreLess.bestStreak || 0}`],
+      ['Clueless', `${s.clueless.won || 0} solved${s.clueless.bestGuesses ? ` · Best ${s.clueless.bestGuesses}` : ''}`],
+      ['Guessless', `Best ${(s.guessless.bestScore || 0).toFixed(1)} / 100.0`],
+      ['Linkless', `${s.linkless.won || 0}/${s.linkless.played || 0} won · Streak ${s.linkless.streak || 0}`],
+      ['Mathless', `${s.mathless.won || 0}/${s.mathless.played || 0} won · Streak ${s.mathless.streak || 0}`],
+      ['Flagless', `Best ${s.flagless.bestScore || 0} / 5`]
     ];
-
-    openModal(
-      'Stats & Daily Progress',
-      `
-        <div class="stats-banner">
-          <div class="mono-num" style="font-size:1.75rem;font-weight:700">${todayDone} / 6</div>
-          <div class="muted-text">Daily puzzles completed on ${global.LessStore.formatDisplayDate(global.LessStore.getTodayKey())}</div>
-        </div>
-        <div class="stats-table">
-          ${rows.map((r) => `<div class="stats-row"><strong>${r.name}</strong><span class="mono-num muted-text">${r.val}</span></div>`).join('')}
-        </div>
-      `
-    );
+    openModal('Stats & Daily Progress', `
+      <div class="stats-banner">
+        <div class="mono-num" style="font-size:1.75rem;font-weight:800">${todayDone} / ${GAMES.length}</div>
+        <div class="muted-text">Completed on ${global.LessStore.formatDisplayDate(global.LessStore.getTodayKey())}</div>
+      </div>
+      <div class="stats-table">
+        ${rows.map(([n, v]) => `<div class="stats-row"><strong>${n}</strong><span class="mono-num muted-text">${v}</span></div>`).join('')}
+      </div>
+    `);
   }
 
+  /* ==================== ANTIGRAVITY SETTINGS THEMES ==================== */
   const ANTIGRAVITY_THEMES = [
-    { id: 'auto', group: 'System', name: 'Auto', desc: 'Follows system appearance', swatches: ['#f8f6f1', '#111215', '#2b8a56', '#7aa2f7'] },
+    { id: 'auto', group: 'System', name: 'Auto', desc: 'Follows system appearance', swatches: ['#f8f6f1', '#111215', '#22c55e', '#7aa2f7'] },
     { id: 'light', group: 'Light', name: 'Light', desc: 'Clean bright paper', swatches: ['#f8f6f1', '#ffffff', '#181816', '#2b8a56'] },
     { id: 'solarized-light', group: 'Light', name: 'Solarized Light', desc: 'Warm low-glare cream', swatches: ['#fdf6e3', '#eee8d5', '#268bd2', '#859900'] },
     { id: 'colorblind-light', group: 'Light', name: 'Colorblind-Friendly Light', desc: 'High-contrast Okabe–Ito', swatches: ['#ffffff', '#eef2f6', '#0072b2', '#e69f00'] },
-    { id: 'dark', group: 'Dark', name: 'Dark', desc: 'Neutral obsidian dark', swatches: ['#111215', '#1a1c21', '#f3f4f6', '#34a868'] },
+    { id: 'dark', group: 'Dark', name: 'Dark', desc: 'Crisp studio obsidian', swatches: ['#0d0e11', '#18191e', '#f3f4f6', '#46b932'] },
     { id: 'solarized-dark', group: 'Dark', name: 'Solarized Dark', desc: 'Deep oceanic teal', swatches: ['#002b36', '#073642', '#2aa198', '#859900'] },
     { id: 'tokyo-night', group: 'Dark', name: 'Tokyo Night', desc: 'Midnight indigo & neon', swatches: ['#1a1b26', '#24283b', '#7aa2f7', '#9ece6a'] },
     { id: 'colorblind-dark', group: 'Dark', name: 'Colorblind-Friendly Dark', desc: 'Accessible dark contrast', swatches: ['#0f131a', '#181e29', '#56b4e9', '#e69f00'] }
@@ -569,131 +524,107 @@
 
   let selectedTheme = 'auto';
 
-  function resolveThemeAttr(themeId) {
-    if (themeId === 'auto') {
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      return prefersDark ? 'dark' : 'light';
+  function resolveTheme(id) {
+    if (id === 'auto') {
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     }
-    return themeId;
+    return id;
   }
 
-  function applyTheme(themeId) {
-    selectedTheme = ANTIGRAVITY_THEMES.some((t) => t.id === themeId) ? themeId : 'auto';
-    const resolved = resolveThemeAttr(selectedTheme);
-    document.documentElement.setAttribute('data-theme', resolved);
+  function applyTheme(id) {
+    selectedTheme = ANTIGRAVITY_THEMES.some((t) => t.id === id) ? id : 'auto';
+    document.documentElement.setAttribute('data-theme', resolveTheme(selectedTheme));
     if (themeBtn) {
       const def = ANTIGRAVITY_THEMES.find((t) => t.id === selectedTheme);
-      themeBtn.textContent = '◐';
       themeBtn.title = `Theme: ${def ? def.name : 'Auto'} (Antigravity Settings)`;
     }
   }
 
   function openThemeModal() {
     const groups = ['System', 'Light', 'Dark'];
-    const html = groups
-      .map((grp) => {
-        const items = ANTIGRAVITY_THEMES.filter((t) => t.group === grp);
-        return `
-          <div class="theme-group-label">${grp}</div>
-          <div class="theme-picker-grid">
-            ${items
-              .map(
-                (t) => `
-                <button type="button" class="theme-option ${t.id === selectedTheme ? 'active' : ''}" data-pick-theme="${t.id}">
-                  <div>
-                    <div class="theme-option-name">${t.name}${t.id === selectedTheme ? ' ✓' : ''}</div>
-                    <div class="theme-option-desc">${t.desc}</div>
-                  </div>
-                  <span class="theme-swatches" aria-hidden="true">
-                    ${t.swatches.map((c) => `<span class="theme-swatch" style="background:${c}"></span>`).join('')}
-                  </span>
-                </button>
-              `
-              )
-              .join('')}
-          </div>
-        `;
-      })
-      .join('');
-
+    const html = groups.map((grp) => {
+      const items = ANTIGRAVITY_THEMES.filter((t) => t.group === grp);
+      return `
+        <div class="theme-group-label">${grp}</div>
+        <div class="theme-picker-grid">
+          ${items.map((t) => `
+            <button type="button" class="theme-option ${t.id === selectedTheme ? 'active' : ''}" data-pick-theme="${t.id}">
+              <div>
+                <div class="theme-option-name">${t.name}${t.id === selectedTheme ? ' ✓' : ''}</div>
+                <div class="theme-option-desc">${t.desc}</div>
+              </div>
+              <span class="theme-swatches">${t.swatches.map((c) => `<span class="theme-swatch" style="background:${c}"></span>`).join('')}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }).join('');
     openModal('Appearance · Antigravity Themes', html);
-    modalBody.querySelectorAll('[data-pick-theme]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const next = btn.dataset.pickTheme;
+    modalBody.querySelectorAll('[data-pick-theme]').forEach((b) => {
+      b.onclick = () => {
         if (global.LessFX) global.LessFX.play('pop');
+        const next = b.dataset.pickTheme;
         global.LessStore.setTheme(next);
         applyTheme(next);
         const def = ANTIGRAVITY_THEMES.find((t) => t.id === next);
         showToast(`Theme: ${def ? def.name : next}`);
         openThemeModal();
-      });
+      };
     });
   }
 
   function initTheme() {
-    const saved = global.LessStore.getTheme();
-    applyTheme(saved || 'auto');
+    applyTheme(global.LessStore.getTheme() || 'dark');
     if (window.matchMedia) {
       const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      const onChange = () => { if (selectedTheme === 'auto') applyTheme('auto'); };
-      if (mq.addEventListener) mq.addEventListener('change', onChange);
+      if (mq.addEventListener) mq.addEventListener('change', () => { if (selectedTheme === 'auto') applyTheme('auto'); });
     }
   }
 
-  // Wire chrome buttons
-  if (brandLink) {
-    brandLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      navigateTo(null);
-    });
-  }
-  if (archiveBtn) archiveBtn.addEventListener('click', renderArchive);
-  if (syncBtn) syncBtn.addEventListener('click', triggerLiveSync);
+  // Wire chrome
+  document.getElementById('brand-home').onclick = (e) => { e.preventDefault(); navigateTo(null); };
+  document.getElementById('side-brand-home').onclick = (e) => { e.preventDefault(); if (window.innerWidth < 1024) toggleSidebar(false); navigateTo(null); };
+  document.getElementById('btn-side-open').onclick = () => toggleSidebar();
+  document.getElementById('btn-side-close').onclick = () => toggleSidebar(false);
+  if (scrimEl) scrimEl.onclick = () => toggleSidebar(false);
+  if (archiveBtn) archiveBtn.onclick = renderArchive;
+  if (syncBtn) syncBtn.onclick = triggerLiveSync;
+  if (helpBtn) helpBtn.onclick = openHelpModal;
+  if (statsBtn) statsBtn.onclick = openStatsModal;
+  if (themeBtn) themeBtn.onclick = () => { if (global.LessFX) global.LessFX.play('tap'); openThemeModal(); };
   if (sfxBtn && global.LessFX) {
     sfxBtn.textContent = global.LessFX.isSoundOn() ? '🔊' : '🔇';
-    sfxBtn.addEventListener('click', () => {
+    sfxBtn.onclick = () => {
       const on = global.LessFX.toggleSound();
       sfxBtn.textContent = on ? '🔊' : '🔇';
-      showToast(on ? 'Sound effects on' : 'Sound effects muted');
-    });
+      showToast(on ? 'Sound FX on' : 'Sound FX muted');
+    };
   }
   if (mobileDock) {
-    mobileDock.querySelectorAll('[data-dock]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const d = btn.dataset.dock;
+    mobileDock.querySelectorAll('[data-dock]').forEach((b) => {
+      b.onclick = () => {
+        const d = b.dataset.dock;
         if (d === 'hub') navigateTo(null);
         else if (d === 'archive') renderArchive();
         else if (d === 'sync') triggerLiveSync();
         else if (d === 'stats') openStatsModal();
-      });
+      };
     });
   }
-  if (helpBtn) helpBtn.addEventListener('click', openHelpModal);
-  if (statsBtn) statsBtn.addEventListener('click', openStatsModal);
-  if (themeBtn) {
-    themeBtn.addEventListener('click', () => {
-      if (global.LessFX) global.LessFX.play('tap');
-      openThemeModal();
-    });
-  }
-  if (modalBackdrop) {
-    modalBackdrop.addEventListener('click', (e) => {
-      if (e.target === modalBackdrop || e.target.id === 'modal-close') closeModal();
-    });
-  }
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeModal();
-  });
+  modalBackdrop.onclick = (e) => { if (e.target === modalBackdrop || e.target.id === 'modal-close') closeModal(); };
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+  // Live midnight countdown tick in sidebar
+  countdownTimer = setInterval(() => {
+    const el = document.getElementById('wdg-countdown');
+    if (el) el.textContent = `↻ ${getMidnightCountdown()}`;
+  }, 1000);
 
   // Boot
   initTheme();
-  updateDailyBadge();
+  updateChrome();
   const initialHash = window.location.hash.replace(/^#/, '');
-  if (initialHash === 'archive') {
-    renderArchive();
-  } else if (initialHash && GAMES.some((g) => g.id === initialHash)) {
-    navigateTo(initialHash);
-  } else {
-    renderHub();
-  }
+  if (initialHash === 'archive') renderArchive();
+  else if (initialHash && GAMES.some((g) => g.id === initialHash)) navigateTo(initialHash);
+  else renderHub();
 })(window);

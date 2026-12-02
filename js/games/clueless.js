@@ -1,45 +1,36 @@
 /**
- * Clueless — Semantic proximity word guessing game (#1 = secret word).
- * Each guess returns its proximity rank and heat bar, sorted closest-first.
+ * Clueless — Semantic proximity puzzle matching pasted_4.png:
+ * Single sleek search input with #1 indicator + ••• action menu, and vivid solid heat-bar rows.
  */
 (function (global) {
-  function getHeatInfo(rank) {
-    if (rank === 1) return { cls: 'heat-solved', pct: 100, label: 'Secret!' };
-    if (rank <= 40) return { cls: 'heat-hot', pct: Math.max(82, 100 - rank * 0.45), label: 'Burning' };
-    if (rank <= 200) return { cls: 'heat-hot', pct: Math.max(60, 82 - (rank - 40) * 0.14), label: 'Very close' };
-    if (rank <= 600) return { cls: 'heat-warm', pct: Math.max(36, 60 - (rank - 200) * 0.06), label: 'Warm' };
-    if (rank <= 1500) return { cls: 'heat-mid', pct: Math.max(16, 36 - (rank - 600) * 0.022), label: 'Lukewarm' };
-    return { cls: 'heat-cold', pct: Math.max(5, 16 - Math.min(11, (rank - 1500) / 600)), label: 'Cold' };
-  }
-
-  function createCluelessController() {
+  function createCluelessGame() {
     let root = null;
-    let ctx = null;
+    let ctx = {};
     let mode = 'daily';
-    let puzzleIndex = 0;
+    let puzzleIdx = 0;
     let puzzle = null;
-    let guesses = []; // { word, rank, isHint }
+    let guesses = [];
     let latestWord = null;
     let hintsUsed = 0;
     let finished = false;
     let gaveUp = false;
+    let menuOpen = false;
 
     function activeDateKey() {
-      return (ctx && ctx.dateKey) || global.LessStore.getTodayKey();
+      return ctx.dateKey || global.LessStore.getTodayKey();
     }
 
     function loadDaily() {
       mode = 'daily';
-      const dk = activeDateKey();
-      puzzleIndex = global.LessStore.getDayIndex(dk) % global.CLUELESS_DATA.length;
-      puzzle = global.CLUELESS_DATA[puzzleIndex];
-      const rec = global.LessStore.getDailyRecord('clueless', dk);
+      puzzleIdx = global.LessStore.getDayIndex(activeDateKey()) % global.CLUELESS_DATA.length;
+      puzzle = global.CLUELESS_DATA[puzzleIdx];
+      const rec = global.LessStore.getDailyRecord('clueless', activeDateKey());
       if (rec && rec.secret === puzzle.secret) {
         guesses = [...(rec.guesses || [])];
         hintsUsed = rec.hintsUsed || 0;
         finished = !!rec.completed;
         gaveUp = !!rec.gaveUp;
-        latestWord = guesses.length ? guesses[0].word : null;
+        latestWord = guesses[0] ? guesses[0].word : null;
       } else {
         guesses = [];
         hintsUsed = 0;
@@ -47,22 +38,24 @@
         gaveUp = false;
         latestWord = null;
       }
+      menuOpen = false;
       render();
     }
 
-    function loadNextUnlimited() {
+    function nextPuzzle() {
       mode = 'unlimited';
-      puzzleIndex = (puzzleIndex + 1) % global.CLUELESS_DATA.length;
-      puzzle = global.CLUELESS_DATA[puzzleIndex];
+      puzzleIdx = (puzzleIdx + 1) % global.CLUELESS_DATA.length;
+      puzzle = global.CLUELESS_DATA[puzzleIdx];
       guesses = [];
       hintsUsed = 0;
       finished = false;
       gaveUp = false;
       latestWord = null;
+      menuOpen = false;
       render();
     }
 
-    function persistDaily() {
+    function persist() {
       if (mode !== 'daily') return;
       global.LessStore.saveDailyRecord('clueless', {
         secret: puzzle.secret,
@@ -70,32 +63,27 @@
         hintsUsed,
         completed: finished,
         gaveUp,
-        summary: gaveUp ? 'Revealed' : finished ? `${guesses.length} guesses` : ''
+        summary: gaveUp ? 'Revealed' : finished ? `${guesses.length} tries` : ''
       }, activeDateKey());
       if (ctx.onStatusChange) ctx.onStatusChange();
     }
 
     function submitWord(raw) {
       if (finished) return;
-      const cleaned = raw.trim().toUpperCase().replace(/[^A-Z]/g, '');
-      if (cleaned.length < 2) {
-        ctx.showToast('Enter a valid English word');
-        return;
-      }
-      if (guesses.some((g) => g.word === cleaned)) {
-        latestWord = cleaned;
-        ctx.showToast(`Already guessed "${cleaned}"`);
+      const w = (raw || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+      if (w.length < 2) { if (ctx.showToast) ctx.showToast('Type a valid word'); return; }
+      if (guesses.some((g) => g.word === w)) {
+        latestWord = w;
+        if (ctx.showToast) ctx.showToast(`Already guessed ${w}`);
         render();
         return;
       }
-
-      const scored = puzzle.scoreWord(cleaned);
-      if (!scored) return;
-      guesses.push({ word: scored.word, rank: scored.rank, isHint: false });
+      const sc = puzzle.scoreWord(w);
+      if (!sc) return;
+      guesses.push({ word: sc.word, rank: sc.rank, hint: false });
       guesses.sort((a, b) => a.rank - b.rank);
-      latestWord = scored.word;
-
-      if (scored.rank === 1) {
+      latestWord = sc.word;
+      if (sc.rank === 1) {
         finished = true;
         gaveUp = false;
         if (global.LessFX) { global.LessFX.play('win'); global.LessFX.confetti(); }
@@ -104,79 +92,56 @@
           s.won = (s.won || 0) + 1;
           s.bestGuesses = s.bestGuesses ? Math.min(s.bestGuesses, guesses.length) : guesses.length;
         });
-        ctx.showToast(`You found #1 ${puzzle.secret} in ${guesses.length} guesses!`);
+        if (ctx.showToast) ctx.showToast(`Found #1 ${puzzle.secret} in ${guesses.length} tries!`);
+      } else if (sc.rank <= 100 && global.LessFX) {
+        global.LessFX.play('good');
       } else if (global.LessFX) {
-        global.LessFX.play(scored.rank <= 150 ? 'good' : 'tap');
+        global.LessFX.play('pop');
       }
-
-      persistDaily();
+      persist();
       render();
     }
 
-    function useHint() {
+    function giveHint() {
+      menuOpen = false;
       if (finished) return;
-      const guessedSet = new Set(guesses.map((g) => g.word));
-      const bestRank = guesses.length ? guesses[0].rank : 400;
-      const targetRank = Math.max(2, Math.floor(bestRank / 2));
-
-      // Find closest unguessed word near targetRank
-      const candidates = puzzle.rankedList.filter((item) => item.rank > 1 && !guessedSet.has(item.word));
-      if (!candidates.length) {
-        ctx.showToast('No more hints available!');
-        return;
+      const seen = new Set(guesses.map((g) => g.word));
+      const best = guesses.length ? guesses[0].rank : 400;
+      const tgt = Math.max(2, Math.floor(best / 2));
+      const cands = puzzle.wordList.filter((x) => x.rank > 1 && !seen.has(x.word));
+      if (!cands.length) { if (ctx.showToast) ctx.showToast('No hints left'); return; }
+      let pick = cands[0];
+      let bd = Infinity;
+      for (const c of cands) {
+        const d = Math.abs(c.rank - tgt);
+        if (d < bd) { bd = d; pick = c; }
       }
-      let chosen = candidates[0];
-      let bestDiff = Infinity;
-      for (const c of candidates) {
-        const diff = Math.abs(c.rank - targetRank);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          chosen = c;
-        }
-      }
-
       hintsUsed++;
-      guesses.push({ word: chosen.word, rank: chosen.rank, isHint: true });
+      guesses.push({ word: pick.word, rank: pick.rank, hint: true });
       guesses.sort((a, b) => a.rank - b.rank);
-      latestWord = chosen.word;
-      ctx.showToast(`Hint: ${chosen.word} (#${chosen.rank})`);
-      persistDaily();
+      latestWord = pick.word;
+      if (global.LessFX) global.LessFX.play('pop');
+      if (ctx.showToast) ctx.showToast(`Hint: ${pick.word} (#${pick.rank})`);
+      persist();
       render();
     }
 
-    function giveUp() {
-      if (finished) return;
-      finished = true;
-      gaveUp = true;
-      if (!guesses.some((g) => g.rank === 1)) {
-        guesses.unshift({ word: puzzle.secret, rank: 1, isHint: true });
-      }
-      latestWord = puzzle.secret;
-      global.LessStore.updateStats('clueless', (s) => {
-        s.played = (s.played || 0) + 1;
-      });
-      persistDaily();
-      render();
+    function heatMeta(rank) {
+      if (rank === 1) return { cls: 'cl-bar-win', pct: 100 };
+      if (rank <= 100) return { cls: 'cl-bar-green', pct: Math.max(62, 96 - rank * 0.34) };
+      if (rank <= 500) return { cls: 'cl-bar-orange', pct: Math.max(24, 60 - (rank - 100) * 0.09) };
+      return { cls: 'cl-bar-red', pct: Math.max(4, 22 - Math.min(18, (rank - 500) * 0.006)) };
     }
 
-    function buildShareText() {
-      const hot = guesses.filter((g) => g.rank <= 200).length;
-      const warm = guesses.filter((g) => g.rank > 200 && g.rank <= 1000).length;
-      const cold = guesses.filter((g) => g.rank > 1000).length;
-      const header = gaveUp
-        ? `Clueless · Gave up (${guesses.length} guesses)`
-        : `Clueless · Solved in ${guesses.length} guesses${hintsUsed ? ` (${hintsUsed} hint${hintsUsed > 1 ? 's' : ''})` : ''}`;
-      return `${header}\n🟢 ${hot}  🟡 ${warm}  ⚪ ${cold}`;
-    }
-
-    function renderRow(item, isLatest) {
-      const heat = getHeatInfo(item.rank);
+    function barHtml(g, isLat) {
+      const { cls, pct } = heatMeta(g.rank);
+      const dispWord = g.word.charAt(0) + g.word.slice(1).toLowerCase();
       return `
-        <div class="cl-row ${isLatest ? 'cl-row-latest' : ''}">
-          <div class="cl-bar ${heat.cls}" style="width:${heat.pct.toFixed(1)}%"></div>
-          <div class="cl-row-content">
-            <span class="cl-word">${item.word}${item.isHint ? ' <span class="cl-hint-tag">HINT</span>' : ''}</span>
-            <span class="cl-rank mono-num">#${item.rank}</span>
+        <div class="cl-vivid-row ${isLat ? 'cl-vivid-latest' : ''}">
+          <div class="cl-vivid-fill ${cls}" style="width:${pct.toFixed(1)}%"></div>
+          <div class="cl-vivid-inner">
+            <span class="cl-vivid-word">${dispWord}${g.hint ? '<span class="cl-hint-badge">HINT</span>' : ''}</span>
+            <span class="cl-vivid-rank mono-num">${g.rank === 1 ? '🏆' : g.rank.toLocaleString()}</span>
           </div>
         </div>
       `;
@@ -184,131 +149,98 @@
 
     function render() {
       if (!root) return;
-      const dateStr = global.LessStore.formatDisplayDate(activeDateKey());
-      const latestItem = latestWord ? guesses.find((g) => g.word === latestWord) : null;
-
-      const endBanner = finished
-        ? `
-          <div class="result-banner ${gaveUp ? 'result-lose' : 'result-win'}">
-            <div>
-              <strong>#1 ${puzzle.secret}</strong>
-              <span class="muted-text">${gaveUp ? 'Secret word revealed' : `Found in ${guesses.length} guesses · ${hintsUsed} hint${hintsUsed === 1 ? '' : 's'}`}</span>
-            </div>
-            <div class="result-actions">
-              <button type="button" class="btn-secondary btn-sm" id="cl-share-btn">Copy Results</button>
-              <button type="button" class="btn-primary btn-sm" id="cl-next-btn">Next Word</button>
-            </div>
-          </div>
-        `
-        : '';
-
-      const topWordsReveal = finished
-        ? `
-          <div class="surface-card cl-neighbors">
-            <div class="cl-neighbors-title">Closest words to <strong>${puzzle.secret}</strong></div>
-            <div class="cl-neighbor-chips">
-              ${puzzle.rankedList
-                .slice(1, 16)
-                .map((x) => `<span class="cl-nchip">${x.word} <em class="mono-num">#${x.rank}</em></span>`)
-                .join('')}
-            </div>
-          </div>
-        `
-        : '';
+      const latItem = latestWord ? guesses.find((g) => g.word === latestWord) : null;
 
       root.innerHTML = `
-        <div class="game-shell game-clueless">
-          <div class="game-toolbar">
-            <div class="mode-pills">
-              <button type="button" class="pill-btn ${mode === 'daily' ? 'active' : ''}" id="cl-mode-daily">Daily · ${dateStr}</button>
-              <button type="button" class="pill-btn ${mode === 'unlimited' ? 'active' : ''}" id="cl-mode-next">New Secret</button>
-            </div>
-            <div class="toolbar-right">
-              <span class="mono-num muted-text">Guesses: <strong>${guesses.length}</strong></span>
-              ${
-                !finished
-                  ? `<button type="button" class="btn-ghost btn-sm" id="cl-hint-btn">Hint</button>
-                     <button type="button" class="btn-ghost btn-sm" id="cl-giveup-btn">Give Up</button>`
-                  : ''
-              }
+        <div class="game-shell game-clueless-v2">
+          <div class="cl-search-bar-row">
+            <form id="cl-form" class="cl-search-box">
+              <span class="cl-search-ico">🔍</span>
+              <input id="cl-input" type="text" autocomplete="off" ${finished ? 'disabled' : ''} placeholder="${finished ? `Solved: ${puzzle.secret}` : 'Type a word...'}" />
+              <span class="cl-hash-badge mono-num">#1</span>
+            </form>
+            <div class="cl-menu-wrap">
+              <button type="button" class="cl-dots-btn" id="cl-menu-btn" aria-label="Options">•••</button>
+              ${menuOpen ? `
+                <div class="cl-popover surface-card">
+                  ${!finished ? '<button type="button" id="cl-hint">💡 Get Hint</button><button type="button" id="cl-giveup">🏳 Give Up</button>' : ''}
+                  <button type="button" id="cl-daily">📅 Daily · ${global.LessStore.formatDisplayDate(activeDateKey())}</button>
+                  <button type="button" id="cl-new">↻ New Secret Word</button>
+                </div>
+              ` : ''}
             </div>
           </div>
 
-          ${endBanner}
+          ${finished ? `
+            <div class="result-banner ${gaveUp ? 'result-lose' : 'result-win'}">
+              <div>
+                <strong>#1 ${puzzle.secret}</strong>
+                <span class="muted-text">${gaveUp ? 'Secret revealed' : `Solved in ${guesses.length} guesses`}</span>
+              </div>
+              <div class="result-actions">
+                <button type="button" class="btn-secondary btn-sm" id="cl-copy">Copy</button>
+                <button type="button" class="btn-primary btn-sm" id="cl-next-btn">Next Word</button>
+              </div>
+            </div>
+          ` : ''}
 
-          ${
-            !finished
-              ? `
-                <form id="cl-form" class="inline-form">
-                  <input id="cl-input" type="text" class="text-input" autocomplete="off"
-                    placeholder="Type any word to measure closeness to #1..." />
-                  <button type="submit" class="btn-primary">Guess</button>
-                </form>
-              `
-              : ''
-          }
+          ${latItem ? `
+            <div class="cl-section-lbl muted-text">Latest Guess · ${guesses.length} total</div>
+            ${barHtml(latItem, true)}
+          ` : ''}
 
-          ${
-            latestItem
-              ? `<div class="cl-latest-box">
-                  <span class="muted-text" style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.06em">Latest Guess</span>
-                  ${renderRow(latestItem, true)}
-                </div>`
-              : ''
-          }
-
-          <div class="cl-list">
-            ${
-              guesses.length
-                ? guesses.map((g) => renderRow(g, g.word === latestWord)).join('')
-                : `<div class="surface-card cl-empty">
-                    <div class="cl-empty-num mono-num">#1</div>
-                    <p>Start guessing words to see how close you are to today’s secret word.<br/>
-                    <span class="muted-text">Lower numbers mean closer in meaning. Need a nudge? Try <strong>Hint</strong>.</span></p>
-                  </div>`
-            }
+          <div class="cl-bars-stack">
+            ${guesses.length
+              ? guesses.map((g) => barHtml(g, g.word === latestWord)).join('')
+              : `<div class="surface-card cl-empty-v2">
+                  <div class="cl-empty-num mono-num">#1</div>
+                  <p class="muted-text" style="font-size:0.86rem">Type any English word above. Lower numbers and greener bars are closer in meaning to the secret word.</p>
+                </div>`}
           </div>
 
-          ${topWordsReveal}
+          ${finished ? `
+            <div class="surface-card" style="padding:14px;margin-top:12px">
+              <div style="font-size:0.8rem;font-weight:700;margin-bottom:8px">Closest words to ${puzzle.secret}</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px">
+                ${puzzle.wordList.slice(1, 15).map((x) => `<span class="fl-hint-pill">${x.word} <span class="mono-num muted-text">#${x.rank}</span></span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       `;
 
-      root.querySelector('#cl-mode-daily').addEventListener('click', loadDaily);
-      root.querySelector('#cl-mode-next').addEventListener('click', loadNextUnlimited);
-
-      const hintBtn = root.querySelector('#cl-hint-btn');
-      if (hintBtn) hintBtn.addEventListener('click', useHint);
-      const giveUpBtn = root.querySelector('#cl-giveup-btn');
-      if (giveUpBtn) giveUpBtn.addEventListener('click', giveUp);
-      const shareBtn = root.querySelector('#cl-share-btn');
-      if (shareBtn) shareBtn.addEventListener('click', () => ctx.copyText(buildShareText()));
-      const nextBtn = root.querySelector('#cl-next-btn');
-      if (nextBtn) nextBtn.addEventListener('click', loadNextUnlimited);
-
-      const form = root.querySelector('#cl-form');
-      const inputEl = root.querySelector('#cl-input');
-      if (form && inputEl) {
-        inputEl.focus();
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const val = inputEl.value;
-          if (!val.trim()) return;
-          submitWord(val);
-        });
+      const fm = root.querySelector('#cl-form');
+      const inp = root.querySelector('#cl-input');
+      if (fm && inp && !finished) {
+        if (window.innerWidth > 640) inp.focus();
+        fm.onsubmit = (e) => { e.preventDefault(); if (inp.value.trim()) submitWord(inp.value); };
       }
+      root.querySelector('#cl-menu-btn').onclick = () => { menuOpen = !menuOpen; render(); };
+      const hb = root.querySelector('#cl-hint'); if (hb) hb.onclick = giveHint;
+      const gb = root.querySelector('#cl-giveup'); if (gb) gb.onclick = () => {
+        menuOpen = false; finished = true; gaveUp = true;
+        if (!guesses.some((g) => g.rank === 1)) guesses.unshift({ word: puzzle.secret, rank: 1, hint: true });
+        latestWord = puzzle.secret;
+        global.LessStore.updateStats('clueless', (s) => { s.played = (s.played || 0) + 1; });
+        persist(); render();
+      };
+      const db = root.querySelector('#cl-daily'); if (db) db.onclick = loadDaily;
+      const nb = root.querySelector('#cl-new'); if (nb) nb.onclick = nextPuzzle;
+      const nx = root.querySelector('#cl-next-btn'); if (nx) nx.onclick = nextPuzzle;
+      const cp = root.querySelector('#cl-copy'); if (cp) cp.onclick = () => {
+        if (ctx.copyText) ctx.copyText(`.whatdagame Clueless · ${gaveUp ? 'Revealed' : `Solved in ${guesses.length} guesses`}`);
+      };
     }
 
     return {
-      mount(container, context) {
-        root = container;
-        ctx = context;
+      mount(el, c) {
+        root = el;
+        ctx = c || {};
         loadDaily();
       },
-      unmount() {
-        root = null;
-      }
+      unmount() { root = null; }
     };
   }
 
-  global.CluelessGame = createCluelessController;
+  global.CluelessGame = createCluelessGame;
 })(window);

@@ -144,8 +144,46 @@ async function buildLiveRefreshPayload() {
   return payload;
 }
 
+const appleCache = new Map();
+
+async function searchAppleMusic(term) {
+  const key = term.trim().toLowerCase();
+  if (!key) return [];
+  const hit = appleCache.get(key);
+  if (hit && Date.now() - hit.at < 86400000) return hit.items;
+  const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&media=music&entity=song&limit=6`;
+  const data = await fetchJson(url);
+  const items = (data.results || [])
+    .filter((r) => r.previewUrl)
+    .map((r) => ({
+      trackId: r.trackId,
+      title: r.trackName,
+      artist: r.artistName,
+      album: r.collectionName || '',
+      year: r.releaseDate ? r.releaseDate.slice(0, 4) : '',
+      previewUrl: r.previewUrl,
+      artwork: (r.artworkUrl100 || '').replace('100x100bb', '400x400bb')
+    }));
+  appleCache.set(key, { at: Date.now(), items });
+  return items;
+}
+
 const server = http.createServer(async (req, res) => {
-  const urlPath = (req.url || '/').split('?')[0];
+  const parsedUrl = new URL(req.url || '/', `http://localhost:${PORT}`);
+  const urlPath = parsedUrl.pathname;
+
+  if (urlPath === '/api/apple-music') {
+    const term = parsedUrl.searchParams.get('term') || '';
+    try {
+      const results = await searchAppleMusic(term);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      res.end(JSON.stringify({ results }));
+    } catch (err) {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ results: [], error: err.message }));
+    }
+    return;
+  }
 
   if (urlPath === '/api/live-refresh') {
     try {

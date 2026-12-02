@@ -1,51 +1,65 @@
 /**
- * More/less — Higher/lower trivia comparison across Google Searches, Spotify Streams, and Movie Ratings.
- * Supports Daily 10-round mode and Endless Streak mode.
+ * More/less — Side-by-side clickable visual comparison cards matching pasted_3.png:
+ * Active pill + category icon strip, dramatic framed cards with live Wikipedia thumbnails
+ * (and minimalist studio art fallback), animated counter reveal, Daily 10 & Endless modes.
  */
 (function (global) {
-  const DAILY_ROUNDS = 10;
+  const thumbCache = new Map();
 
-  function createMoreLessController() {
+  async function fetchWikiThumb(name) {
+    const key = name.toLowerCase();
+    if (thumbCache.has(key)) return thumbCache.get(key);
+    try {
+      const slug = encodeURIComponent(name.replace(/\s+/g, '_'));
+      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+      if (res.ok) {
+        const data = await res.json();
+        const url = (data.thumbnail && data.thumbnail.source) || (data.originalimage && data.originalimage.source) || null;
+        thumbCache.set(key, url);
+        return url;
+      }
+    } catch (_) {}
+    thumbCache.set(key, null);
+    return null;
+  }
+
+  function createMoreLessGame() {
     let root = null;
-    let ctx = null;
+    let ctx = {};
     let catId = 'google';
-    let mode = 'daily'; // 'daily' | 'endless'
+    let mode = 'daily';
     let deck = [];
     let round = 0;
     let score = 0;
     let streak = 0;
-    let results = []; // boolean[]
+    let results = [];
     let revealing = false;
-    let lastOutcome = null; // 'right' | 'wrong' | null
+    let pickedSide = null; // 'left' | 'right'
+    let lastOutcome = null; // 'right' | 'wrong'
     let finished = false;
-    let timerId = null;
+    let timer = null;
+
+    const DAILY_ROUNDS = 10;
+    const CAT_ICONS = { google: '🔍', spotify: '♫', youtube: '▶', movies: '🎬', populations: '🌐' };
 
     function activeDateKey() {
-      return (ctx && ctx.dateKey) || global.LessStore.getTodayKey();
+      return ctx.dateKey || global.LessStore.getTodayKey();
     }
 
-    function buildDeck(category, isDaily) {
-      const items = [...global.MORE_LESS_DATA[category].items];
+    function buildDeck(cId, isDaily) {
+      const arr = [...global.MORE_LESS_DATA[cId].items];
       const rng = isDaily
-        ? global.LessStore.seededRandom(global.LessStore.hashString(`${activeDateKey()}:ml:${category}`))
+        ? global.LessStore.seededRandom(global.LessStore.hashString(`${activeDateKey()}:ml:${cId}`))
         : Math.random;
-      for (let i = items.length - 1; i > 0; i--) {
+      for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(rng() * (i + 1));
-        [items[i], items[j]] = [items[j], items[i]];
+        [arr[i], arr[j]] = [arr[j], arr[i]];
       }
-      for (let i = 1; i < items.length; i++) {
-        if (items[i].value === items[i - 1].value && i + 1 < items.length) {
-          [items[i], items[i + 1]] = [items[i + 1], items[i]];
-        }
-      }
-      return items;
+      return arr;
     }
 
-    function startRound(nextCat = catId, nextMode = mode) {
-      if (timerId) {
-        clearTimeout(timerId);
-        timerId = null;
-      }
+    function start(nextCat = catId, nextMode = mode) {
+      if (timer) { clearTimeout(timer); timer = null; }
       catId = nextCat;
       mode = nextMode;
       deck = buildDeck(catId, mode === 'daily');
@@ -54,56 +68,51 @@
       streak = 0;
       results = [];
       revealing = false;
+      pickedSide = null;
       lastOutcome = null;
       finished = false;
       render();
     }
 
-    function animateValue(el, targetVal, formatter) {
-      const start = performance.now();
-      const dur = 520;
-      function step(now) {
-        const t = Math.min(1, (now - start) / dur);
-        const eased = 1 - Math.pow(1 - t, 3);
-        const cur = targetVal * eased;
-        el.textContent = formatter(cur);
-        if (t < 1) {
-          requestAnimationFrame(step);
-        } else {
-          el.textContent = formatter(targetVal);
-        }
-      }
-      requestAnimationFrame(step);
-    }
-
-    function makeChoice(pick) {
+    function pick(side) {
       if (revealing || finished) return;
       const left = deck[round % deck.length];
       const right = deck[(round + 1) % deck.length];
-      const isMore = right.value >= left.value;
-      const isLess = right.value <= left.value;
-      const correct = (pick === 'more' && isMore) || (pick === 'less' && isLess);
+      const ok =
+        (side === 'left' && left.value >= right.value) ||
+        (side === 'right' && right.value >= left.value);
 
       revealing = true;
-      lastOutcome = correct ? 'right' : 'wrong';
-      results.push(correct);
-      if (correct) {
+      pickedSide = side;
+      lastOutcome = ok ? 'right' : 'wrong';
+      results.push(ok);
+      if (ok) {
         score++;
         streak++;
         if (global.LessFX) global.LessFX.play('good');
-      } else {
-        if (global.LessFX) global.LessFX.play('bad');
+      } else if (global.LessFX) {
+        global.LessFX.play('bad');
       }
-
       render();
 
       const cat = global.MORE_LESS_DATA[catId];
-      const valEl = root && root.querySelector('#ml-right-val');
-      if (valEl) animateValue(valEl, right.value, cat.format);
+      const lEl = root && root.querySelector('#ml-lval');
+      const rEl = root && root.querySelector('#ml-rval');
+      const t0 = performance.now();
+      (function anim(now) {
+        const t = Math.min(1, (now - t0) / 480);
+        const e = 1 - Math.pow(1 - t, 3);
+        if (lEl) lEl.textContent = cat.format(left.value * e);
+        if (rEl) rEl.textContent = cat.format(right.value * e);
+        if (t < 1) requestAnimationFrame(anim);
+        else {
+          if (lEl) lEl.textContent = cat.format(left.value);
+          if (rEl) rEl.textContent = cat.format(right.value);
+        }
+      })(t0);
 
-      timerId = setTimeout(() => {
-        if (!root) return;
-        if (mode === 'endless' && !correct) {
+      timer = setTimeout(() => {
+        if (mode === 'endless' && !ok) {
           finished = true;
           revealing = false;
           global.LessStore.updateStats('moreLess', (s) => {
@@ -114,7 +123,6 @@
           render();
           return;
         }
-
         round++;
         if (mode === 'daily' && round >= DAILY_ROUNDS) {
           finished = true;
@@ -134,26 +142,24 @@
           render();
           return;
         }
-
-        if (mode === 'endless' && round + 1 >= deck.length) {
-          const carry = deck[round % deck.length];
-          deck = [carry, ...buildDeck(catId, false).filter((x) => x.name !== carry.name)];
-          round = 0;
-        }
-
         revealing = false;
+        pickedSide = null;
         lastOutcome = null;
         render();
-      }, 1150);
+      }, 1200);
     }
 
-    function buildShareText() {
-      const cat = global.MORE_LESS_DATA[catId];
-      if (mode === 'daily') {
-        const dots = results.map((r) => (r ? '🟢' : '🔴')).join('');
-        return `More/less · ${cat.label} (${score}/${DAILY_ROUNDS})\n${dots}`;
-      }
-      return `More/less Endless · ${cat.label}\n🔥 Streak: ${streak}`;
+    function hydrateThumbs(left, right) {
+      [
+        ['#ml-bg-left', left.name],
+        ['#ml-bg-right', right.name]
+      ].forEach(([sel, name]) => {
+        fetchWikiThumb(name).then((url) => {
+          if (!url || !root) return;
+          const img = root.querySelector(sel);
+          if (img && img.dataset.name === name) img.src = url;
+        });
+      });
     }
 
     function render() {
@@ -162,53 +168,50 @@
       const left = deck[round % deck.length];
       const right = deck[(round + 1) % deck.length];
       const stats = global.LessStore.getState().stats.moreLess || {};
+      const fallbackArt = `assets/cat-${cat.id}.webp`;
 
-      const catBtns = Object.values(global.MORE_LESS_DATA)
-        .map(
-          (c) =>
-            `<button type="button" class="pill-btn ${c.id === catId ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>`
-        )
-        .join('');
+      const catTabs = Object.values(global.MORE_LESS_DATA).map((c) => {
+        const active = c.id === catId;
+        return `<button type="button" class="ml-cat-tab ${active ? 'active' : ''}" data-cat="${c.id}" title="${c.label}">${active ? c.label : (CAT_ICONS[c.id] || c.label)}</button>`;
+      }).join('');
 
-      let progressDots = '';
-      if (mode === 'daily') {
-        for (let i = 0; i < DAILY_ROUNDS; i++) {
-          const st = i < results.length ? (results[i] ? 'dot-win' : 'dot-lose') : i === round && !finished ? 'dot-cur' : '';
-          progressDots += `<span class="ml-dot ${st}"></span>`;
-        }
-      }
+      const dots = Array.from({ length: DAILY_ROUNDS }, (_, i) => {
+        const st = i < results.length ? (results[i] ? 'dot-win' : 'dot-lose') : i === round && !finished ? 'dot-cur' : '';
+        return `<span class="ml-dot ${st}"></span>`;
+      }).join('');
 
       if (finished) {
         root.innerHTML = `
-          <div class="game-shell game-moreless">
-            <div class="game-toolbar">
-              <div class="mode-pills">${catBtns}</div>
+          <div class="game-shell game-moreless-v2">
+            <div class="ml-top-bar">
+              <div class="ml-cat-strip">${catTabs}</div>
               <div class="mode-pills">
                 <button type="button" class="pill-btn ${mode === 'daily' ? 'active' : ''}" data-mode="daily">Daily 10</button>
                 <button type="button" class="pill-btn ${mode === 'endless' ? 'active' : ''}" data-mode="endless">Endless</button>
               </div>
             </div>
-
-            <div class="surface-card ml-summary">
+            <div class="surface-card ml-summary anim-card-in">
               <div class="ml-summary-badge">${mode === 'daily' ? 'Daily 10 Complete' : 'Streak Ended'}</div>
               <h2 class="ml-summary-score mono-num">${mode === 'daily' ? `${score} / ${DAILY_ROUNDS}` : `${streak} in a row`}</h2>
               <p class="muted-text">${cat.label} · Best Endless Streak: ${stats.bestStreak || streak}</p>
-              ${mode === 'daily' ? `<div class="ml-dots" style="justify-content:center;margin:16px 0">${progressDots}</div>` : ''}
-              <div class="result-actions" style="justify-content:center;margin-top:20px">
-                <button type="button" class="btn-secondary" id="ml-share-btn">Copy Results</button>
-                <button type="button" class="btn-primary" id="ml-replay-btn">${mode === 'daily' ? 'Try Endless Mode' : 'Play Again'}</button>
+              ${mode === 'daily' ? `<div class="ml-dots" style="justify-content:center;margin:14px 0">${dots}</div>` : ''}
+              <div class="result-actions" style="justify-content:center;margin-top:16px">
+                <button type="button" class="btn-secondary" id="ml-copy">Copy Results</button>
+                <button type="button" class="btn-primary" id="ml-again">${mode === 'daily' ? 'Try Endless' : 'Play Again'}</button>
               </div>
             </div>
           </div>
         `;
       } else {
-        const vsClass = lastOutcome === 'right' ? 'vs-right' : lastOutcome === 'wrong' ? 'vs-wrong' : '';
-        const vsLabel = lastOutcome === 'right' ? '✓' : lastOutcome === 'wrong' ? '✕' : 'VS';
+        const lThumb = thumbCache.get(left.name.toLowerCase()) || fallbackArt;
+        const rThumb = thumbCache.get(right.name.toLowerCase()) || fallbackArt;
+        const lState = revealing && pickedSide === 'left' ? (lastOutcome === 'right' ? 'ml-pick-ok' : 'ml-pick-bad') : '';
+        const rState = revealing && pickedSide === 'right' ? (lastOutcome === 'right' ? 'ml-pick-ok' : 'ml-pick-bad') : '';
 
         root.innerHTML = `
-          <div class="game-shell game-moreless">
-            <div class="game-toolbar">
-              <div class="mode-pills">${catBtns}</div>
+          <div class="game-shell game-moreless-v2">
+            <div class="ml-top-bar">
+              <div class="ml-cat-strip">${catTabs}</div>
               <div class="mode-pills">
                 <button type="button" class="pill-btn ${mode === 'daily' ? 'active' : ''}" data-mode="daily">Daily 10</button>
                 <button type="button" class="pill-btn ${mode === 'endless' ? 'active' : ''}" data-mode="endless">Endless</button>
@@ -216,112 +219,68 @@
             </div>
 
             <div class="ml-status-row">
-              ${
-                mode === 'daily'
-                  ? `<div class="ml-dots">${progressDots}</div><span class="mono-num muted-text">Round ${round + 1}/${DAILY_ROUNDS} · Score ${score}</span>`
-                  : `<span class="mono-num"><strong>Streak: ${streak}</strong></span><span class="mono-num muted-text">Best: ${Math.max(stats.bestStreak || 0, streak)}</span>`
-              }
+              ${mode === 'daily'
+                ? `<div class="ml-dots">${dots}</div><span class="mono-num muted-text">Which has more ${cat.unit}? · ${score}/${DAILY_ROUNDS}</span>`
+                : `<strong class="mono-num">Streak: ${streak}</strong><span class="mono-num muted-text">Best: ${Math.max(stats.bestStreak || 0, streak)}</span>`}
             </div>
 
-            <div class="ml-cat-hero surface-card">
-              <div class="ml-cat-art-wrap">
-                <img src="assets/cat-${cat.id}.webp" alt="${cat.label}" class="clean-art-img" />
-              </div>
-              <div class="ml-cat-copy">
-                <div class="ml-cat-eyebrow">${cat.label}</div>
-                <div class="muted-text" style="font-size:0.8rem">Comparing <strong>${cat.unit}</strong> · swipe or tap to pick</div>
-              </div>
-            </div>
+            <div class="ml-duel-grid">
+              <button type="button" class="ml-photo-card ${lState}" id="ml-pick-left" ${revealing ? 'disabled' : ''}>
+                <img id="ml-bg-left" data-name="${left.name.replace(/"/g, '&quot;')}" src="${lThumb}" alt="${left.name}" class="ml-photo-bg" />
+                <div class="ml-photo-scrim"></div>
+                <div class="ml-photo-content">
+                  <div class="ml-photo-pill">${left.name}</div>
+                  <div class="ml-photo-sub">${left.sub}</div>
+                  ${revealing ? `<div class="ml-photo-val mono-num" id="ml-lval">${cat.format(0)}</div><div class="ml-photo-unit">${cat.unit}</div>` : '<div class="ml-tap-cue">Tap if higher ▲</div>'}
+                </div>
+              </button>
 
-            <div class="ml-arena">
-              <div class="ml-card surface-card">
-                <span class="ml-card-label">${cat.label}</span>
-                <h2 class="ml-card-title">${left.name}</h2>
-                <p class="muted-text ml-card-sub">${left.sub}</p>
-                <div class="ml-card-value mono-num">${cat.format(left.value)}</div>
-                <span class="ml-card-unit">${cat.unit}</span>
+              <div class="ml-duel-or ${lastOutcome === 'right' ? 'vs-right' : lastOutcome === 'wrong' ? 'vs-wrong' : ''}">
+                ${lastOutcome === 'right' ? '✓' : lastOutcome === 'wrong' ? '✕' : 'OR'}
               </div>
 
-              <div class="ml-vs ${vsClass}">${vsLabel}</div>
-
-              <div id="ml-swipe-card" class="ml-card surface-card ml-card-right ${lastOutcome ? `ml-card-${lastOutcome}` : ''}">
-                <span class="ml-card-label">${cat.label}</span>
-                <h2 class="ml-card-title">${right.name}</h2>
-                <p class="muted-text ml-card-sub">${right.sub}</p>
-                ${
-                  revealing
-                    ? `
-                      <div class="ml-card-value mono-num" id="ml-right-val">${cat.format(0)}</div>
-                      <span class="ml-card-unit">${cat.unit}</span>
-                    `
-                    : `
-                      <div class="ml-prompt">has … than <strong>${left.name}</strong>?</div>
-                      <div class="ml-choice-btns">
-                        <button type="button" class="btn-more" id="ml-btn-more">▲ More</button>
-                        <button type="button" class="btn-less" id="ml-btn-less">▼ Less</button>
-                      </div>
-                      <div class="ml-swipe-hint muted-text">Tip: tap or swipe ↑ / ↓ on mobile</div>
-                    `
-                }
-              </div>
+              <button type="button" class="ml-photo-card ${rState}" id="ml-pick-right" ${revealing ? 'disabled' : ''}>
+                <img id="ml-bg-right" data-name="${right.name.replace(/"/g, '&quot;')}" src="${rThumb}" alt="${right.name}" class="ml-photo-bg" />
+                <div class="ml-photo-scrim"></div>
+                <div class="ml-photo-content">
+                  <div class="ml-photo-pill">${right.name}</div>
+                  <div class="ml-photo-sub">${right.sub}</div>
+                  ${revealing ? `<div class="ml-photo-val mono-num" id="ml-rval">${cat.format(0)}</div><div class="ml-photo-unit">${cat.unit}</div>` : '<div class="ml-tap-cue">Tap if higher ▲</div>'}
+                </div>
+              </button>
             </div>
           </div>
         `;
+        hydrateThumbs(left, right);
       }
 
-      root.querySelectorAll('[data-cat]').forEach((btn) => {
-        btn.addEventListener('click', () => startRound(btn.dataset.cat, mode));
-      });
-      root.querySelectorAll('[data-mode]').forEach((btn) => {
-        btn.addEventListener('click', () => startRound(catId, btn.dataset.mode));
-      });
-
-      const moreBtn = root.querySelector('#ml-btn-more');
-      const lessBtn = root.querySelector('#ml-btn-less');
-      if (moreBtn) moreBtn.addEventListener('click', () => makeChoice('more'));
-      if (lessBtn) lessBtn.addEventListener('click', () => makeChoice('less'));
-
-      const swipeCard = root.querySelector('#ml-swipe-card');
-      if (swipeCard && !revealing) {
-        let startY = 0;
-        swipeCard.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; }, { passive: true });
-        swipeCard.addEventListener('touchmove', (e) => {
-          const dy = e.touches[0].clientY - startY;
-          if (Math.abs(dy) > 12) {
-            swipeCard.style.transform = `translateY(${Math.max(-28, Math.min(28, dy * 0.35))}px)`;
-          }
-        }, { passive: true });
-        swipeCard.addEventListener('touchend', (e) => {
-          const dy = e.changedTouches[0].clientY - startY;
-          swipeCard.style.transform = '';
-          if (dy < -42) makeChoice('more');
-          else if (dy > 42) makeChoice('less');
-        });
-      }
-
-      const shareBtn = root.querySelector('#ml-share-btn');
-      if (shareBtn) shareBtn.addEventListener('click', () => ctx.copyText(buildShareText()));
-      const replayBtn = root.querySelector('#ml-replay-btn');
-      if (replayBtn) {
-        replayBtn.addEventListener('click', () => startRound(catId, 'endless'));
-      }
+      root.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => { if (global.LessFX) global.LessFX.play('tap'); start(b.dataset.cat, mode); }));
+      root.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { if (global.LessFX) global.LessFX.play('tap'); start(catId, b.dataset.mode); }));
+      const pl = root.querySelector('#ml-pick-left');
+      const pr = root.querySelector('#ml-pick-right');
+      if (pl) pl.onclick = () => pick('left');
+      if (pr) pr.onclick = () => pick('right');
+      const cp = root.querySelector('#ml-copy');
+      if (cp) cp.onclick = () => {
+        const txt = mode === 'daily' ? `.whatdagame More/less · ${cat.label} (${score}/${DAILY_ROUNDS})\n${results.map((r) => (r ? '🟢' : '🔴')).join('')}` : `.whatdagame More/less Endless · ${cat.label}\n🔥 Streak: ${streak}`;
+        if (ctx.copyText) ctx.copyText(txt);
+      };
+      const ag = root.querySelector('#ml-again');
+      if (ag) ag.onclick = () => start(catId, 'endless');
     }
 
     return {
-      mount(container, context) {
-        root = container;
-        ctx = context;
-        startRound('google', 'daily');
+      mount(el, c) {
+        root = el;
+        ctx = c || {};
+        start('google', 'daily');
       },
       unmount() {
-        if (timerId) {
-          clearTimeout(timerId);
-          timerId = null;
-        }
+        if (timer) clearTimeout(timer);
         root = null;
       }
     };
   }
 
-  global.MoreLessGame = createMoreLessController;
+  global.MoreLessGame = createMoreLessGame;
 })(window);

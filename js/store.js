@@ -32,10 +32,13 @@
       stats: {
         wordless: { played: 0, won: 0, streak: 0, bestStreak: 0, dist: [0, 0, 0, 0, 0, 0] },
         songless: { played: 0, won: 0, streak: 0, bestStreak: 0 },
-        spellingBee: { played: 0, bestScore: 0, pangrams: 0 },
+        spellingBee: { played: 0, won: 0, bestScore: 0, pangrams: 0 },
         moreLess: { played: 0, bestStreak: 0, dailyBest: 0 },
         clueless: { played: 0, won: 0, bestGuesses: null },
-        guessless: { played: 0, bestScore: 0 }
+        guessless: { played: 0, bestScore: 0 },
+        linkless: { played: 0, won: 0, streak: 0 },
+        mathless: { played: 0, won: 0, streak: 0 },
+        flagless: { played: 0, bestScore: 0 }
       }
     };
   }
@@ -90,8 +93,12 @@
 
   function getState() {
     const st = safeRead();
+    const def = createDefaultState();
     if (!st.daily) st.daily = {};
-    if (!st.stats) st.stats = createDefaultState().stats;
+    if (!st.stats) st.stats = def.stats;
+    for (const k of Object.keys(def.stats)) {
+      if (!st.stats[k]) st.stats[k] = def.stats[k];
+    }
     return st;
   }
 
@@ -114,11 +121,25 @@
     safeWrite(st);
   }
 
+  const ALL_GAME_KEYS = ['wordless', 'songless', 'spellingBee', 'moreLess', 'clueless', 'guessless', 'linkless', 'mathless', 'flagless'];
+
   function getTodayCompletionCount(dateKey = getTodayKey()) {
     const st = getState();
     const day = st.daily[dateKey] || {};
-    const ids = ['wordless', 'songless', 'spellingBee', 'moreLess', 'clueless', 'guessless'];
-    return ids.filter((id) => day[id] && day[id].completed).length;
+    return ALL_GAME_KEYS.filter((id) => day[id] && day[id].completed).length;
+  }
+
+  function getRecentActivity(days = 7) {
+    const st = getState();
+    const out = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const dk = getTodayKey(-i);
+      const day = st.daily[dk] || {};
+      const count = ALL_GAME_KEYS.filter((id) => day[id] && day[id].completed).length;
+      const dayNum = Number(dk.split('-')[2]);
+      out.push({ dateKey: dk, dayNum, count, isToday: i === 0 });
+    }
+    return out;
   }
 
   function getTheme() {
@@ -132,6 +153,7 @@
   }
 
   global.LessStore = {
+    ALL_GAME_KEYS,
     getTodayKey,
     formatDisplayDate,
     hashString,
@@ -142,6 +164,7 @@
     saveDailyRecord,
     updateStats,
     getTodayCompletionCount,
+    getRecentActivity,
     getTheme,
     setTheme
   };

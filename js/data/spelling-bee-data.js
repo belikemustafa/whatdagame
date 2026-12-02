@@ -76,5 +76,66 @@
     return { id: p.id, center: p.center, outer: p.outer, words: valid, wordSet: new Set(valid), pangrams, maxScore };
   });
 
+  // 5 progressive difficulty tiers for Audio Spelling Bee (matching the 5-round listen & spell mode)
+  const AUDIO_TIERS = [
+    // Tier 1 — Warmup
+    [
+      { word: 'APPLE', phonetic: 'AP-uhl', def: 'A crisp round fruit grown on orchard trees.', sent: 'She sliced a fresh _____ for her morning snack.' },
+      { word: 'RIVER', phonetic: 'RIV-er', def: 'A large natural stream of flowing fresh water.', sent: 'Kayakers paddled smoothly down the winding _____.' },
+      { word: 'CLOUD', phonetic: 'KLOWD', def: 'A visible mass of tiny water droplets floating in the sky.', sent: 'A silver _____ drifted quietly across the sun.' },
+      { word: 'PIANO', phonetic: 'pee-AN-oh', def: 'A large keyboard musical instrument with hammers and strings.', sent: 'Soft jazz melodies echoed from the grand _____.' },
+      { word: 'BREAD', phonetic: 'BRED', def: 'A baked staple food made from flour and water.', sent: 'Warm sourdough _____ filled the kitchen with aroma.' },
+      { word: 'OCEAN', phonetic: 'OH-shuhn', def: 'A vast continuous body of saltwater covering most of Earth.', sent: 'Waves rolled steadily across the Pacific _____.' },
+      { word: 'TIGER', phonetic: 'TY-ger', def: 'A powerful striped big cat native to Asia.', sent: 'The Bengal _____ moved silently through tall grass.' },
+      { word: 'LEMON', phonetic: 'LEM-uhn', def: 'A bright yellow citrus fruit with tangy juice.', sent: 'Add a squeeze of _____ to brighten the tea.' }
+    ],
+    // Tier 2 — Tricky everyday spellings
+    [
+      { word: 'RHYTHM', phonetic: 'RITH-uhm', def: 'A strong, regular repeated pattern of movement or sound.', sent: 'The drummer locked into a hypnotic _____.' },
+      { word: 'ISLAND', phonetic: 'EYE-luhnd', def: 'A tract of land completely surrounded by water.', sent: 'Ferries cross to the quiet volcanic _____ every hour.' },
+      { word: 'RECEIPT', phonetic: 'ri-SEET', def: 'A printed or digital record confirming a purchase.', sent: 'Keep your _____ in case you want to exchange the jacket.' },
+      { word: 'COMPASS', phonetic: 'KUM-puhs', def: 'A navigation instrument showing magnetic north.', sent: 'Hikers checked the _____ before crossing the ridge.' },
+      { word: 'JOURNAL', phonetic: 'JUR-nuhl', def: 'A daily written record of thoughts, travel, or news.', sent: 'He sketched mountain peaks inside his leather _____.' },
+      { word: 'LANTERN', phonetic: 'LAN-tern', def: 'A portable lamp enclosed in glass or metal.', sent: 'A warm brass _____ lit the campsite after dusk.' },
+      { word: 'WHISTLE', phonetic: 'WIS-uhl', def: 'A clear high-pitched sound made through pursed lips or a small tube.', sent: 'The referee blew the _____ to start overtime.' },
+      { word: 'AUTUMN', phonetic: 'AW-tuhm', def: 'The cool season between summer and winter when leaves fall.', sent: 'Crisp _____ air turned the maple trees crimson.' }
+    ],
+    // Tier 3 — Intermediate challenge
+    [
+      { word: 'CALENDAR', phonetic: 'KAL-uhn-der', def: 'A chart organizing the days, weeks, and months of a year.', sent: 'She circled the launch date on her wall _____.' },
+      { word: 'DEFINITE', phonetic: 'DEF-uh-nit', def: 'Clearly stated, certain, and free from doubt.', sent: 'We finally have a _____ answer from the committee.' },
+      { word: 'SEPARATE', phonetic: 'SEP-uh-rit', def: 'Set apart or distinct from another thing.', sent: 'Store the spices in _____ airtight glass jars.' },
+      { word: 'SCISSORS', phonetic: 'SIZ-erz', def: 'A handheld cutting tool with two pivoted blades.', sent: 'Use sharp _____ to trim the origami border cleanly.' },
+      { word: 'SYMPHONY', phonetic: 'SIM-fuh-nee', def: 'An elaborate musical composition for a full orchestra.', sent: 'The strings opened the _____ with a hushed chord.' },
+      { word: 'TREASURE', phonetic: 'TREZH-er', def: 'A quantity of precious objects or something deeply valued.', sent: 'Divers discovered a sunken _____ off the coast.' },
+      { word: 'HORIZON', phonetic: 'huh-RY-zuhn', def: 'The apparent line where the earth or sea meets the sky.', sent: 'Amber twilight glowed along the western _____.' },
+      { word: 'NEIGHBOR', phonetic: 'NAY-ber', def: 'A person living next door or very close by.', sent: 'Our friendly _____ shared freshly picked figs.' }
+    ],
+    // Tier 4 — Hard spelling bee favorites
+    [
+      { word: 'LABYRINTH', phonetic: 'LAB-uh-rinth', def: 'An intricate network of winding paths and passages.', sent: 'Tourists wandered happily through the sunlit stone _____.' },
+      { word: 'SILHOUETTE', phonetic: 'sil-oo-ET', def: 'The dark outline of a figure seen against a brighter backdrop.', sent: 'Pine trees formed a crisp _____ against the sunset.' },
+      { word: 'PNEUMONIA', phonetic: 'noo-MOHN-yuh', def: 'An inflammatory lung infection affecting the air sacs.', sent: 'Modern antibiotics revolutionized the treatment of _____.' },
+      { word: 'MILLENNIUM', phonetic: 'mi-LEN-ee-uhm', def: 'A period spanning one thousand years.', sent: 'Fireworks welcomed the dawn of a new _____.' },
+      { word: 'CHAUFFEUR', phonetic: 'SHOH-fer', def: 'A person employed to drive a private motor car.', sent: 'The _____ waited neatly beside the hotel entrance.' },
+      { word: 'GUARANTEE', phonetic: 'gair-uhn-TEE', def: 'A formal assurance that certain conditions will be fulfilled.', sent: 'Every handcrafted watch carries a ten-year _____.' },
+      { word: 'CONSCIENCE', phonetic: 'KON-shuhns', def: 'An inner sense guiding right and wrong conduct.', sent: 'His _____ urged him to return the lost wallet.' },
+      { word: 'RENAISSANCE', phonetic: 'REN-uh-sahns', def: 'A vibrant revival of art, architecture, and learning.', sent: 'Florence became the beating heart of the Italian _____.' }
+    ],
+    // Tier 5 — Champion round
+    [
+      { word: 'EPHEMERAL', phonetic: 'ih-FEM-er-uhl', def: 'Lasting for only a brief, fleeting span of time.', sent: 'Cherry blossoms are celebrated for their _____ beauty.' },
+      { word: 'ACQUIESCE', phonetic: 'ak-wee-ES', def: 'To accept something reluctantly without protest.', sent: 'After hearing the evidence, the panel chose to _____.' },
+      { word: 'BUREAUCRACY', phonetic: 'byoo-ROK-ruh-see', def: 'A system of administration structured around formal rules and officials.', sent: 'Digital forms cut months of paperwork out of the _____.' },
+      { word: 'ONOMATOPOEIA', phonetic: 'on-uh-mat-uh-PEE-uh', def: 'A word that phonetically imitates the sound it describes.', sent: 'Words like buzz and sizzle are classic examples of _____.' },
+      { word: 'CHRYSLER', phonetic: 'KRYS-ler', def: 'Wait — replaced below', sent: '' },
+      { word: 'KALEIDOSCOPE', phonetic: 'kuh-LY-duh-skohp', def: 'An optical tube displaying shifting symmetrical color patterns.', sent: 'Stained glass cast a _____ of color across the floor.' },
+      { word: 'PHARAOH', phonetic: 'FAIR-oh', def: 'A sovereign ruler of ancient Egypt.', sent: 'Hieroglyphs chronicled the reign of the young _____.' },
+      { word: 'SURVEILLANCE', phonetic: 'ser-VAY-luhns', def: 'Close, continuous observation of a person or place.', sent: 'Satellites provide environmental _____ over rainforests.' },
+      { word: 'CONNOISSEUR', phonetic: 'kon-uh-SUR', def: 'An expert judge in matters of fine taste or craft.', sent: 'A true tea _____ can recognize harvest regions by aroma.' }
+    ].filter((x) => x.sent)
+  ];
+
   global.SPELLING_BEE_DATA = SANITIZED;
+  global.SPELLING_BEE_AUDIO = AUDIO_TIERS;
 })(window);
