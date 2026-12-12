@@ -112,10 +112,12 @@
         </button>
       `).join('');
       dd.querySelectorAll('[data-fi]').forEach((el) => {
-        el.onmousedown = (e) => {
+        const pick = (e) => {
           e.preventDefault();
           submitGuess(m[Number(el.dataset.fi)].name);
         };
+        if ('onpointerdown' in window) el.onpointerdown = pick;
+        else el.onmousedown = pick;
       });
     }
 
@@ -213,9 +215,16 @@
       root.querySelector('#fl-prac').onclick = () => load('unlimited');
       const inp = root.querySelector('#fl-in');
       if (inp) {
-        if (window.innerWidth > 640) inp.focus();
+        const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (window.innerWidth > 640 && !isCoarse) inp.focus({ preventScroll: true });
         inp.oninput = (e) => { query = e.target.value; selIdx = 0; drawDropdown(); };
-        inp.onblur = () => { const d = root.querySelector('#fl-dd'); if (d) d.classList.remove('open'); };
+        inp.onfocus = () => { if (query.trim()) drawDropdown(); };
+        inp.onblur = () => {
+          setTimeout(() => {
+            const d = root && root.querySelector('#fl-dd');
+            if (d) d.classList.remove('open');
+          }, 150);
+        };
         inp.onkeydown = (e) => {
           const m = matches(query);
           if (!m.length) return;

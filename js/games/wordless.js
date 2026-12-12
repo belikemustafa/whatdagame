@@ -311,7 +311,8 @@
       const cf = root.querySelector('#wl-custom-form');
       if (cf) {
         const ci = root.querySelector('#wl-custom-in');
-        ci.focus();
+        const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (window.innerWidth > 640 && !isCoarse) ci.focus({ preventScroll: true });
         cf.onsubmit = (e) => {
           e.preventDefault();
           const v = ci.value.trim().toUpperCase();

@@ -220,7 +220,7 @@
           const cl = Math.max(-1.6, Math.min(1.6, Math.log10(lat.guess / q.answer)));
           const gp = 50 + (cl / 1.6) * 44;
           scaleHtml = `
-            <div style="padding:26px 8px 6px">
+            <div style="padding:26px 18px 6px">
               <div style="position:relative;height:8px;border-radius:99px;background:var(--surface-subtle)">
                 <div style="position:absolute;top:0;bottom:0;background:color-mix(in srgb, var(--tile-present) 45%, transparent);left:${Math.min(50, gp).toFixed(1)}%;width:${Math.abs(gp - 50).toFixed(1)}%"></div>
                 <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:99px;background:var(--tile-correct)"><span style="position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:0.72rem;font-weight:700;white-space:nowrap">Actual</span></div>
@@ -313,7 +313,8 @@
         if (sl && p !== null) sl.value = Math.max(1, Math.min(12, Math.log10(p))).toFixed(2);
       };
       if (fm && inp) {
-        if (window.innerWidth > 640 && !calcOpen) inp.focus();
+        const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (window.innerWidth > 640 && !calcOpen && !isCoarse) inp.focus({ preventScroll: true });
         inp.oninput = (e) => { rawInput = e.target.value; syncPrev(); };
         fm.onsubmit = (e) => { e.preventDefault(); submit(); };
         root.querySelectorAll('[data-suf]').forEach((b) => {

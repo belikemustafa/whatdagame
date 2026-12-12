@@ -282,6 +282,7 @@
   }
 
   function renderHub() {
+    const viewChanged = activeView !== 'hub';
     if (activeController) { activeController.unmount(); activeController = null; }
     activeView = 'hub';
     activeGameId = null;
@@ -367,9 +368,11 @@
         card.style.setProperty('--my', `${((e.clientY - r.top) / r.height) * 100}%`);
       });
     });
+    if (viewChanged) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }
 
   function renderArchive() {
+    const viewChanged = activeView !== 'archive';
     if (activeController) { activeController.unmount(); activeController = null; }
     activeView = 'archive';
     activeGameId = null;
@@ -444,6 +447,7 @@
     mainEl.querySelector('#arc-prev').onclick = () => { archiveMonth = new Date(year, month - 1, 1); renderArchive(); };
     mainEl.querySelector('#arc-next').onclick = () => { if (canGoNext) { archiveMonth = new Date(year, month + 1, 1); renderArchive(); } };
     mainEl.querySelectorAll('[data-arc-date]').forEach((b) => (b.onclick = () => navigateTo(def.id, b.dataset.arcDate)));
+    if (viewChanged) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }
 
   function navigateTo(gameId, dateKey = null) {
@@ -458,6 +462,7 @@
     if (!def) { renderHub(); return; }
     if (activeController) { activeController.unmount(); activeController = null; }
 
+    const viewChanged = activeView !== 'game' || activeGameId !== def.id;
     activeView = 'game';
     activeGameId = def.id;
     activeDateKey = dateKey || global.LessStore.getTodayKey();
@@ -490,6 +495,7 @@
       openStats: openStatsModal,
       onStatusChange: updateChrome
     });
+    if (viewChanged) window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }
 
   function openModal(title, html) {
@@ -642,6 +648,95 @@
     const el = document.getElementById('wdg-countdown');
     if (el) el.textContent = `↻ ${getMidnightCountdown()}`;
   }, 1000);
+
+  // Mobile keyboard & viewport stability: lock --stable-vh on width changes and prevent jump on keyboard open/close
+  (function initMobileKeyboardStability() {
+    const docEl = document.documentElement;
+    let lastWidth = window.innerWidth;
+    let savedScrollY = 0;
+    let blurTimer = null;
+
+    function isTextInput(el) {
+      if (!el || el.nodeType !== 1) return false;
+      if (el.isContentEditable) return true;
+      const tag = el.tagName;
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (tag === 'INPUT') {
+        const t = (el.type || 'text').toLowerCase();
+        return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'file', 'color', 'hidden'].includes(t);
+      }
+      return false;
+    }
+
+    function syncStableVh(force) {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (!force) {
+        if (isTextInput(document.activeElement) && Math.abs(w - lastWidth) < 2) return;
+        if (Math.abs(w - lastWidth) < 2 && document.body.classList.contains('kb-open')) return;
+      }
+      lastWidth = w;
+      if (h > 0) docEl.style.setProperty('--stable-vh', `${h}px`);
+    }
+
+    syncStableVh(true);
+
+    window.addEventListener('resize', () => syncStableVh(false), { passive: true });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => {
+        if (!isTextInput(document.activeElement)) syncStableVh(true);
+      }, 260);
+    }, { passive: true });
+
+    document.addEventListener('focusin', (e) => {
+      if (!isTextInput(e.target)) return;
+      if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+      if (!document.body.classList.contains('kb-open')) {
+        savedScrollY = window.scrollY || window.pageYOffset || 0;
+      }
+      document.body.classList.add('kb-open');
+
+      const target = e.target;
+      const stabilizeFocus = () => {
+        if (document.activeElement !== target) return;
+        const vv = window.visualViewport;
+        const viewH = vv ? vv.height : window.innerHeight;
+        const rect = target.getBoundingClientRect();
+        if (rect.top >= 0 && rect.bottom <= viewH - 12) {
+          const curY = window.scrollY || window.pageYOffset || 0;
+          if (Math.abs(curY - savedScrollY) > 4 || window.scrollX !== 0) {
+            window.scrollTo({ top: savedScrollY, left: 0, behavior: 'auto' });
+          }
+        } else if (window.scrollX !== 0) {
+          window.scrollTo({ top: window.scrollY || 0, left: 0, behavior: 'auto' });
+        }
+      };
+      requestAnimationFrame(stabilizeFocus);
+      setTimeout(stabilizeFocus, 120);
+    }, true);
+
+    document.addEventListener('focusout', () => {
+      if (blurTimer) clearTimeout(blurTimer);
+      blurTimer = setTimeout(() => {
+        if (isTextInput(document.activeElement)) return;
+        document.body.classList.remove('kb-open');
+        const maxScroll = Math.max(0, docEl.scrollHeight - window.innerHeight);
+        const restoreY = Math.max(0, Math.min(savedScrollY, maxScroll));
+        const curY = window.scrollY || window.pageYOffset || 0;
+        if (Math.abs(curY - restoreY) > 2 || window.scrollX !== 0) {
+          window.scrollTo({ top: restoreY, left: 0, behavior: 'auto' });
+        }
+        setTimeout(() => {
+          if (!isTextInput(document.activeElement)) {
+            const curY2 = window.scrollY || window.pageYOffset || 0;
+            if (window.scrollX !== 0 || (restoreY === 0 && curY2 > 0 && curY2 < 240)) {
+              window.scrollTo({ top: restoreY, left: 0, behavior: 'auto' });
+            }
+          }
+        }, 180);
+      }, 110);
+    }, true);
+  })();
 
   // Boot
   initTheme();

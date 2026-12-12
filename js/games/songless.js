@@ -215,10 +215,12 @@
         </button>
       `).join('');
       dd.querySelectorAll('[data-mi]').forEach((el) => {
-        el.onmousedown = (e) => {
+        const pick = (e) => {
           e.preventDefault();
           submitGuess(m[Number(el.dataset.mi)]);
         };
+        if ('onpointerdown' in window) el.onpointerdown = pick;
+        else el.onmousedown = pick;
       });
     }
 
@@ -273,7 +275,7 @@
 
           <div class="sl-player-v2">
             <div class="sl-pointer-row">
-              <div class="sl-pointer" style="left:${Math.min(92, Math.max(3, unlockedPct))}%">
+              <div class="sl-pointer" style="left:${Math.min(88, Math.max(12, unlockedPct))}%">
                 <span class="mono-num">${fmtSec(unlocked)}</span>
                 <span class="sl-pointer-tri">▼</span>
               </div>
@@ -343,7 +345,12 @@
             }, 260);
           }
         };
-        inp.onblur = () => { const d = root.querySelector('#sl-dd'); if (d) d.classList.remove('open'); };
+        inp.onblur = () => {
+          setTimeout(() => {
+            const d = root && root.querySelector('#sl-dd');
+            if (d) d.classList.remove('open');
+          }, 150);
+        };
         inp.onfocus = () => { if (searchQuery.trim()) drawDropdown(); };
         inp.onkeydown = (e) => {
           const m = getMatches(searchQuery);

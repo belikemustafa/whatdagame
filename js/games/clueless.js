@@ -212,7 +212,8 @@
       const fm = root.querySelector('#cl-form');
       const inp = root.querySelector('#cl-input');
       if (fm && inp && !finished) {
-        if (window.innerWidth > 640) inp.focus();
+        const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (window.innerWidth > 640 && !isCoarse) inp.focus({ preventScroll: true });
         fm.onsubmit = (e) => { e.preventDefault(); if (inp.value.trim()) submitWord(inp.value); };
       }
       root.querySelector('#cl-menu-btn').onclick = () => { menuOpen = !menuOpen; render(); };

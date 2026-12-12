@@ -344,7 +344,7 @@
             </div>
             <div style="min-height:36px;font-size:1.5rem;font-weight:800;letter-spacing:0.12em">${hiveInp || '<span class="muted-text" style="font-size:0.9rem;letter-spacing:0">Tap hive letters</span>'}</div>
             <svg viewBox="0 0 260 252" style="width:230px;height:230px;margin:8px auto;display:block">${hexes}</svg>
-            <div style="display:flex;gap:8px;justify-content:center">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center">
               <button type="button" class="btn-secondary btn-sm" id="sb-h-del">Delete</button>
               <button type="button" class="btn-secondary btn-sm" id="sb-h-shuf">↻ Shuffle</button>
               <button type="button" class="btn-primary btn-sm" id="sb-h-ent">Enter</button>
